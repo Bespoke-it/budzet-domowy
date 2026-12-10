@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# dane lokalne aplikacji (konta logowania, klucz Django, pliki statyczne)
+dane/
+*.sqlite3
+secret_key
+
+# sekrety i konfiguracja lokalna
+.env
+*.env
+!*.env.przyklad
+
+# pliki danych budżetu — nigdy do repozytorium
+dane_startowe*.xlsx
+pliki-danych/
+kopie/
+*.bak
+
+# system
+.DS_Store
+._*

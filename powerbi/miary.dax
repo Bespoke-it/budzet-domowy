@@ -1,0 +1,225 @@
+// =====================================================================
+// miary.dax — miary modelu Power BI budżetu domowego
+//
+// Jak dodać: Power BI Desktop → Widok zapytania DAX → wklej cały plik → Uruchom →
+// „Zaktualizuj model: dodaj nowe miary”. Miary trafiają do tabeli Miary (zapytanie Miary.pq).
+// Kalendarz musi być oznaczony jako tabela dat (analiza w czasie).
+//
+// Formaty: kwoty #,0.00 zł; procenty 0,0%; liczby #,0.
+// Zasady liczenia są w SQL (widoki rpt.*) — tu tylko agregacja i analiza w czasie.
+// =====================================================================
+DEFINE
+    // ---------- Przychody, wydatki, wynik (Operacje) ----------
+    MEASURE Miary[Przychody] =
+        CALCULATE ( SUM ( Operacje[kwota_budzetowa] ), KEEPFILTERS ( Operacje[rodzaj] = "PRZYCHOD" ) )
+    MEASURE Miary[Wydatki] =
+        CALCULATE ( SUM ( Operacje[kwota_budzetowa] ), KEEPFILTERS ( Operacje[rodzaj] = "WYDATEK" ) )
+    MEASURE Miary[Wynik] = [Przychody] - [Wydatki]
+    MEASURE Miary[Stopa oszczędności %] = DIVIDE ( [Wynik], [Przychody] )
+    MEASURE Miary[Wydatki brutto] =
+        CALCULATE ( SUM ( Operacje[kwota_brutto] ), KEEPFILTERS ( Operacje[rodzaj] = "WYDATEK" ) )
+    MEASURE Miary[Wydatki prywatne] = CALCULATE ( [Wydatki], KEEPFILTERS ( Operacje[Firmowe] = FALSE () ) )
+    MEASURE Miary[Wydatki firmowe] = CALCULATE ( [Wydatki], KEEPFILTERS ( Operacje[Firmowe] = TRUE () ) )
+    MEASURE Miary[Przychody firmowe netto] = CALCULATE ( [Przychody], KEEPFILTERS ( Operacje[Firmowe] = TRUE () ) )
+    MEASURE Miary[VAT odliczony] = SUM ( Operacje[vat_odliczony] )
+    MEASURE Miary[Część do zwrotu] = SUM ( Operacje[kwota_do_zwrotu] )
+    MEASURE Miary[Wydatki bez wydarzeń] =
+        CALCULATE ( [Wydatki], KEEPFILTERS ( ISBLANK ( Operacje[wydarzenie_id] ) ) )
+    MEASURE Miary[Liczba wydatków] =
+        CALCULATE ( COUNTROWS ( Operacje ), KEEPFILTERS ( Operacje[rodzaj] = "WYDATEK" ) )
+    MEASURE Miary[Średni wydatek] = DIVIDE ( [Wydatki], [Liczba wydatków] )
+    MEASURE Miary[Udział w wydatkach %] =
+        DIVIDE ( [Wydatki], CALCULATE ( [Wydatki], ALLSELECTED ( Kategorie ) ) )
+
+    // ---------- Analiza w czasie ----------
+    // Pierwszy miesiąc z danymi: porównania z rokiem wcześniej tylko dla pełnych okresów w bazie
+    MEASURE Miary[Początek danych] =
+        VAR Pierwsza = CALCULATE ( MIN ( Operacje[data_operacji] ), REMOVEFILTERS () )
+        RETURN IF ( NOT ISBLANK ( Pierwsza ), EOMONTH ( Pierwsza, -1 ) + 1 )
+    MEASURE Miary[Przychody YTD] = CALCULATE ( [Przychody], DATESYTD ( Kalendarz[Data] ) )
+    MEASURE Miary[Wydatki YTD] = CALCULATE ( [Wydatki], DATESYTD ( Kalendarz[Data] ) )
+    MEASURE Miary[Wynik YTD] = [Przychody YTD] - [Wydatki YTD]
+    MEASURE Miary[Wydatki QTD] = CALCULATE ( [Wydatki], DATESQTD ( Kalendarz[Data] ) )
+    MEASURE Miary[Wydatki poprzedni miesiąc] =
+        CALCULATE ( [Wydatki], DATEADD ( Kalendarz[Data], -1, MONTH ) )
+    MEASURE Miary[Wydatki zmiana m/m %] =
+        DIVIDE ( [Wydatki] - [Wydatki poprzedni miesiąc], [Wydatki poprzedni miesiąc] )
+    MEASURE Miary[Wydatki rok wcześniej] =
+        VAR Okres = SAMEPERIODLASTYEAR ( Kalendarz[Data] )
+        VAR PoczatekOkresu = MINX ( Okres, Kalendarz[Data] )
+        RETURN IF ( PoczatekOkresu >= [Początek danych], CALCULATE ( [Wydatki], Okres ) )
+    MEASURE Miary[Przychody rok wcześniej] =
+        VAR Okres = SAMEPERIODLASTYEAR ( Kalendarz[Data] )
+        VAR PoczatekOkresu = MINX ( Okres, Kalendarz[Data] )
+        RETURN IF ( PoczatekOkresu >= [Początek danych], CALCULATE ( [Przychody], Okres ) )
+    MEASURE Miary[Wydatki zmiana r/r %] =
+        DIVIDE ( [Wydatki] - [Wydatki rok wcześniej], [Wydatki rok wcześniej] )
+    MEASURE Miary[Przychody zmiana r/r %] =
+        DIVIDE ( [Przychody] - [Przychody rok wcześniej], [Przychody rok wcześniej] )
+    MEASURE Miary[Wydatki średnio z 3 miesięcy] =
+        VAR Koniec = MAX ( Kalendarz[Data] )
+        RETURN
+            CALCULATE (
+                AVERAGEX ( VALUES ( Kalendarz[Początek miesiąca] ), [Wydatki] ),
+                DATESINPERIOD ( Kalendarz[Data], Koniec, -3, MONTH )
+            )
+    MEASURE Miary[Wydatki z 12 miesięcy] =
+        VAR Koniec = MAX ( Kalendarz[Data] )
+        RETURN CALCULATE ( [Wydatki], DATESINPERIOD ( Kalendarz[Data], Koniec, -12, MONTH ) )
+
+    // ---------- Plan: terminy do zapłaty i prognoza (Plan) ----------
+    MEASURE Miary[Plan wydatki] =
+        CALCULATE (
+            SUM ( Plan[kwota_budzetowa] ),
+            KEEPFILTERS ( Plan[rodzaj] = "WYDATEK" ),
+            KEEPFILTERS ( Plan[status] = "DO_ZAPLATY" )
+        )
+    MEASURE Miary[Plan przychody] =
+        CALCULATE (
+            SUM ( Plan[kwota_budzetowa] ),
+            KEEPFILTERS ( Plan[rodzaj] = "PRZYCHOD" ),
+            KEEPFILTERS ( Plan[status] = "DO_ZAPLATY" )
+        )
+    MEASURE Miary[Wynik prognozowany] = [Wynik] + [Plan przychody] - [Plan wydatki]
+    MEASURE Miary[Wydatki z planem] = [Wydatki] + [Plan wydatki]
+    MEASURE Miary[Zaległe płatności] = CALCULATE ( [Plan wydatki], KEEPFILTERS ( Plan[po_terminie] = TRUE () ) )
+    MEASURE Miary[Terminy do zapłaty] =
+        CALCULATE ( COUNTROWS ( Plan ), KEEPFILTERS ( Plan[status] = "DO_ZAPLATY" ) )
+    MEASURE Miary[Wykonanie planu wydatków %] =
+        VAR Zaplacone =
+            CALCULATE (
+                SUM ( Plan[kwota_budzetowa] ),
+                KEEPFILTERS ( Plan[rodzaj] = "WYDATEK" ),
+                KEEPFILTERS ( Plan[status] = "ZAPLACONA" )
+            )
+        RETURN DIVIDE ( Zaplacone, Zaplacone + [Plan wydatki] )
+
+    // ---------- Raty, leasing, kredyty (Zobowiazania — stan na dziś) ----------
+    MEASURE Miary[Raty i kredyty do spłaty] =
+        CALCULATE ( SUM ( Zobowiazania[do_splaty] ), KEEPFILTERS ( Zobowiazania[aktywne] = TRUE () ) )
+    MEASURE Miary[Bieżące raty] =
+        CALCULATE (
+            SUM ( Zobowiazania[rata_brutto] ),
+            KEEPFILTERS ( Zobowiazania[aktywne] = TRUE () ),
+            KEEPFILTERS ( Zobowiazania[Pozostało rat] > 0 )
+        )
+
+    // ---------- Budżet: limity a wydane (Limity) ----------
+    MEASURE Miary[Limit] = SUM ( Limity[kwota_limitu] )
+    MEASURE Miary[Limit YTD] = CALCULATE ( [Limit], DATESYTD ( Kalendarz[Data] ) )
+    // wydatki tylko w kategoriach głównych, które mają limit — bez nich procent wykonania na sumie byłby zawyżony
+    MEASURE Miary[Wydatki w kategoriach z limitem] =
+        SUMX ( VALUES ( Kategorie[Kategoria główna] ), IF ( NOT ISBLANK ( [Limit] ), [Wydatki] ) )
+    MEASURE Miary[Wykonanie limitu %] = DIVIDE ( [Wydatki w kategoriach z limitem], [Limit] )
+    MEASURE Miary[Pozostało z limitu] = IF ( NOT ISBLANK ( [Limit] ), [Limit] - [Wydatki w kategoriach z limitem] )
+    MEASURE Miary[Wykonanie limitu YTD %] =
+        DIVIDE ( CALCULATE ( [Wydatki w kategoriach z limitem], DATESYTD ( Kalendarz[Data] ) ), [Limit YTD] )
+
+    // ---------- Oszczędności ----------
+    // saldo to wartość stanu: bierzemy ostatni miesiąc w wybranym okresie, nie sumę miesięcy
+    MEASURE Miary[Saldo oszczędności] =
+        VAR OstatniMiesiac = MAX ( Oszczednosci[miesiac] )
+        RETURN CALCULATE ( SUM ( Oszczednosci[saldo] ), Oszczednosci[miesiac] = OstatniMiesiac )
+    MEASURE Miary[Saldo oszczędności dziś] = CALCULATE ( [Saldo oszczędności], REMOVEFILTERS ( Kalendarz ) )
+    MEASURE Miary[Odłożone] =
+        CALCULATE (
+            SUM ( RuchyOszczednosci[kwota_ze_znakiem] ),
+            KEEPFILTERS ( RuchyOszczednosci[typ] IN { "WPLATA", "WYPLATA" } )
+        )
+    MEASURE Miary[Odłożone YTD] = CALCULATE ( [Odłożone], DATESYTD ( Kalendarz[Data] ) )
+    MEASURE Miary[Odsetki] =
+        CALCULATE ( SUM ( RuchyOszczednosci[kwota] ), KEEPFILTERS ( RuchyOszczednosci[typ] = "ODSETKI" ) )
+
+    // ---------- VAT i karty kredytowe ----------
+    MEASURE Miary[VAT należny] = SUM ( Vat[vat_nalezny] )
+    MEASURE Miary[VAT naliczony do odliczenia] = SUM ( Vat[vat_odliczony] )
+    MEASURE Miary[VAT do zapłaty] = SUMX ( Vat, IF ( Vat[do_zaplaty] > 0, Vat[do_zaplaty] ) )
+    MEASURE Miary[VAT niezapłacony] =
+        CALCULATE ( [VAT do zapłaty], KEEPFILTERS ( Vat[status] <> "ZAPLACONE" ) )
+    MEASURE Miary[Karty zakupy] = SUM ( KartyKredytowe[zakupy] )
+    MEASURE Miary[Karty do spłaty] = SUM ( KartyKredytowe[do_splaty] )
+    MEASURE Miary[Karty po terminie] =
+        CALCULATE ( [Karty do spłaty], KEEPFILTERS ( KartyKredytowe[po_terminie] = TRUE () ) )
+
+    // ---------- Podatki JDG (wykonane + plan) ----------
+    // relacja z Kalendarzem po miesiącu zapłaty; rok podatkowy składki zdrowotnej: Podatki[Rok podatkowy]
+    MEASURE Miary[Przychód JDG] = SUM ( Podatki[przychod_jdg_wykonane] ) + SUM ( Podatki[przychod_jdg_plan] )
+    MEASURE Miary[Koszty JDG] = SUM ( Podatki[koszty_wykonane] ) + SUM ( Podatki[koszty_plan] )
+    MEASURE Miary[Dochód JDG] = [Przychód JDG] - [Koszty JDG]
+    MEASURE Miary[Dochód JDG wykonany] = SUM ( Podatki[przychod_jdg_wykonane] ) - SUM ( Podatki[koszty_wykonane] )
+    MEASURE Miary[Rentowność JDG %] = DIVIDE ( [Dochód JDG], [Przychód JDG] )
+    MEASURE Miary[ZUS społeczny] = SUM ( Podatki[zus_spoleczne_wykonane] ) + SUM ( Podatki[zus_spoleczne_plan] )
+    MEASURE Miary[Składka zdrowotna] = SUM ( Podatki[zdrowotna_zaplacona] ) + SUM ( Podatki[zdrowotna_plan] )
+    MEASURE Miary[Zaliczki PIT] = SUM ( Podatki[pit_zaliczki_wykonane] ) + SUM ( Podatki[pit_zaliczki_plan] )
+
+    // ---------- Pojazdy ----------
+    MEASURE Miary[Koszty pojazdów] = SUM ( PojazdyKoszty[kwota_budzetowa] )
+    MEASURE Miary[Paliwo] = CALCULATE ( [Koszty pojazdów], KEEPFILTERS ( PojazdyKoszty[rola] = "PALIWO" ) )
+    MEASURE Miary[Serwis i przeglądy] =
+        CALCULATE ( [Koszty pojazdów], KEEPFILTERS ( PojazdyKoszty[rola] IN { "SERWIS", "PRZEGLAD" } ) )
+    MEASURE Miary[Przejechane km] =
+        CALCULATE ( SUM ( PojazdyPrzebiegi[przejechane] ), KEEPFILTERS ( Obiekty[Licznik] = "KM" ) )
+    MEASURE Miary[Motogodziny] =
+        CALCULATE ( SUM ( PojazdyPrzebiegi[przejechane] ), KEEPFILTERS ( Obiekty[Licznik] = "MTH" ) )
+    MEASURE Miary[Koszt na km] =
+        DIVIDE ( CALCULATE ( [Koszty pojazdów], KEEPFILTERS ( Obiekty[Licznik] = "KM" ) ), [Przejechane km] )
+    MEASURE Miary[Paliwo na 100 km] =
+        DIVIDE ( CALCULATE ( [Paliwo], KEEPFILTERS ( Obiekty[Licznik] = "KM" ) ), [Przejechane km] ) * 100
+
+    // ---------- Majątek (stan na dziś: Nieruchomosci, Lego, Naleznosci, Zobowiazania) ----------
+    MEASURE Miary[Wartość nieruchomości] =
+        CALCULATE ( SUM ( Nieruchomosci[wartosc] ), KEEPFILTERS ( Nieruchomosci[aktywna] = TRUE () ) )
+    MEASURE Miary[Zmiana wartości nieruchomości] =
+        CALCULATE ( SUM ( Nieruchomosci[zmiana_kwota] ), KEEPFILTERS ( Nieruchomosci[aktywna] = TRUE () ) )
+    // jeden kredyt może być przypisany do kilku nieruchomości — liczony raz
+    MEASURE Miary[Kredyty na nieruchomościach] =
+        VAR Kredyty =
+            CALCULATETABLE (
+                SUMMARIZE ( Nieruchomosci, Nieruchomosci[zobowiazanie_id], Nieruchomosci[kredyt_do_splaty] ),
+                KEEPFILTERS ( Nieruchomosci[aktywna] = TRUE () ),
+                KEEPFILTERS ( NOT ISBLANK ( Nieruchomosci[zobowiazanie_id] ) )
+            )
+        RETURN SUMX ( Kredyty, Nieruchomosci[kredyt_do_splaty] )
+    MEASURE Miary[Wartość netto nieruchomości] = [Wartość nieruchomości] - [Kredyty na nieruchomościach]
+    MEASURE Miary[Wartość kolekcji] = SUM ( Lego[wartosc_rynkowa] )
+    MEASURE Miary[Kolekcja zapłacono] = SUM ( Lego[zaplacono_razem] )
+    MEASURE Miary[Kolekcja sztuk] = SUM ( Lego[Ilość] )
+    // zysk tylko tam, gdzie znana jest i cena zakupu, i cena rynkowa
+    MEASURE Miary[Kolekcja zysk] =
+        SUMX (
+            FILTER ( Lego, NOT ISBLANK ( Lego[wartosc_rynkowa] ) && NOT ISBLANK ( Lego[zaplacono_razem] ) ),
+            Lego[wartosc_rynkowa] - Lego[zaplacono_razem]
+        )
+    MEASURE Miary[Kolekcja zysk %] =
+        DIVIDE (
+            [Kolekcja zysk],
+            SUMX (
+                FILTER ( Lego, NOT ISBLANK ( Lego[wartosc_rynkowa] ) && NOT ISBLANK ( Lego[zaplacono_razem] ) ),
+                Lego[zaplacono_razem]
+            )
+        )
+    MEASURE Miary[Do odzyskania] = SUM ( Naleznosci[pozostalo] )
+    // kredyt na nieruchomości wg banku (sam kapitał) + pozostałe raty, leasing i kredyty z planu
+    MEASURE Miary[Zadłużenie] =
+        VAR KredytyNieruchomosci =
+            CALCULATETABLE ( VALUES ( Nieruchomosci[zobowiazanie_id] ), KEEPFILTERS ( Nieruchomosci[aktywna] = TRUE () ) )
+        RETURN
+            [Kredyty na nieruchomościach]
+                + CALCULATE (
+                    SUM ( Zobowiazania[do_splaty] ),
+                    KEEPFILTERS ( Zobowiazania[aktywne] = TRUE () ),
+                    KEEPFILTERS ( NOT Zobowiazania[zobowiazanie_id] IN KredytyNieruchomosci )
+                )
+    MEASURE Miary[Majątek netto] =
+        [Saldo oszczędności dziś] + [Wartość nieruchomości] + [Wartość kolekcji] + [Do odzyskania] - [Zadłużenie]
+
+// Kontrola: na pustej bazie wszystkie wartości są puste
+EVALUATE
+ROW (
+    "Przychody", [Przychody],
+    "Wydatki", [Wydatki],
+    "Wynik", [Wynik],
+    "Plan wydatki", [Plan wydatki],
+    "Saldo oszczędności dziś", [Saldo oszczędności dziś],
+    "Majątek netto", [Majątek netto]
+)
