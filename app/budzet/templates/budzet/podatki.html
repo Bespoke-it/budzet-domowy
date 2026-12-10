@@ -1,0 +1,7 @@
+{% extends "budzet/base.html" %}
+{% block tytul %}Podatki{% endblock %}
+{% block tresc %}
+<h1>Podatki</h1>
+{% include "budzet/_przegladnav.html" with podmenu="podatki" %}
+<div id="zawartosc">{% include "budzet/_podatki.html" %}</div>
+{% endblock %}

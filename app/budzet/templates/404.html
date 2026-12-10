@@ -1,0 +1,7 @@
+{% extends "budzet/base.html" %}
+{% block tytul %}Nie ma takiej strony{% endblock %}
+{% block tresc %}
+<h1>Nie ma takiej strony</h1>
+<div class="komunikat komunikat-info">Adres jest nieaktualny albo ta pozycja już nie istnieje.</div>
+<a href="{% url 'przeglad' %}" class="drobny">Wróć do Przeglądu</a>
+{% endblock %}

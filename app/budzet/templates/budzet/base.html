@@ -1,0 +1,131 @@
+{% load static %}<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1F3A5F">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>{% block tytul %}Budżet{% endblock %} · {{ nazwa_budzetu|default:"Budżet domowy" }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'budzet/styl.css' %}">
+  <script src="{% static 'budzet/htmx.min.js' %}" defer></script>
+</head>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% if user.is_authenticated %}
+  <div class="gora">
+    {% if baza_testowa %}<span class="etykieta">baza testowa</span>{% else %}<span></span>{% endif %}
+    <div class="kto">
+      <span>{{ osoba.imie|default:user.username }}</span>
+      {% if osoba.rola == 'ADMIN' %}<a href="{% url 'kategorie' %}" class="drobny">kategorie</a>{% endif %}
+      <a href="{% url 'status' %}" class="drobny">status</a>
+      <form method="post" action="{% url 'wyloguj' %}">{% csrf_token %}<button class="przycisk-tekst">wyloguj</button></form>
+    </div>
+  </div>
+{% endif %}
+
+<main>
+{% block tresc %}{% endblock %}
+</main>
+
+{% if user.is_authenticated %}
+<nav class="menu" aria-label="Zakładki">
+  <ul>
+    <li><a href="{% url 'dodaj' %}" {% if aktywna == 'dodaj' %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Dodaj</a></li>
+    <li><a href="{% url 'stale' %}" {% if aktywna == 'stale' %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>Stałe</a></li>
+    <li><a href="{% url 'raty' %}" {% if aktywna == 'raty' %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>Raty</a></li>
+    <li><a href="{% url 'oszczednosci' %}" {% if aktywna == 'oszczednosci' %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M3 7l3-3h10v3"/><path d="M16 13.5h.01"/></svg>Odłożone</a></li>
+    <li><a href="{% url 'pojazdy' %}" {% if aktywna == 'pojazdy' %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><path d="M3 12h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/></svg>Pojazdy</a></li>
+    <li><a href="{% url 'przeglad' %}" {% if aktywna == 'przeglad' %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-8M21 20H3"/></svg>Przegląd</a></li>
+  </ul>
+</nav>
+{% endif %}
+
+{# panel od dołu: formularze zmiany kwoty, spłaty karty, wpłaty/wypłaty (panel.py) #}
+<div id="panel"></div>
+
+{# komunikat, gdy żądanie HTMX się nie uda (brak sieci / VPN-a, błąd serwera) — bez tego klik „nic nie robi” #}
+<div id="powiadomienie" class="powiadomienie" role="alert" hidden></div>
+<script>
+(function () {
+  var el = document.getElementById("powiadomienie"), czas;
+  function pokaz(tekst) {
+    el.textContent = tekst; el.hidden = false;
+    clearTimeout(czas); czas = setTimeout(function () { el.hidden = true; }, 7000);
+  }
+  el.addEventListener("click", function () { el.hidden = true; });
+  document.addEventListener("htmx:sendError", function () {
+    pokaz("Brak połączenia z aplikacją — sprawdź Wi-Fi albo VPN i spróbuj ponownie.");
+  });
+  // panel od dołu: zamykanie (tło, Anuluj, Esc), blokada przewijania strony, VAT i brutto na żywo
+  function zamknijPanel() { panel().innerHTML = ""; document.body.classList.remove("panel-otwarty"); }
+  function panel() { return document.getElementById("panel"); }
+  function zl(v) {
+    var p = Math.abs(v).toFixed(2).split(".");
+    return (v < 0 ? "\u2212" : "") + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") + "," + p[1] + "\u00a0zł";
+  }
+  function liczVat() {
+    panel().querySelectorAll("input[data-stawka]").forEach(function (pole) {
+      var netto = parseFloat(pole.value.replace(/\s/g, "").replace(",", ".")) || 0;
+      var vat = Math.round(netto * (parseFloat(pole.dataset.stawka) || 0)) / 100;
+      var blok = panel().querySelector('[data-vat-dla="' + pole.id + '"]');
+      if (blok) {
+        blok.querySelector("[data-vat]").textContent = zl(vat);
+        blok.querySelector("[data-brutto]").textContent = zl(netto + vat);
+      }
+    });
+  }
+  document.addEventListener("click", function (e) { if (e.target.closest("[data-zamknij]")) zamknijPanel(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && panel().firstElementChild) zamknijPanel(); });
+  document.addEventListener("input", function (e) { if (e.target.matches && e.target.matches("input[data-stawka]")) liczVat(); });
+  // Pojazdy: różnica od ostatniego odczytu licznika i podgląd następnego terminu (data + N miesięcy)
+  function tys(n) { return String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0"); }
+  function roznica(pole) {
+    var opis = panel().querySelector('[data-roznica-dla="' + pole.id + '"]');
+    if (!opis) { return; }
+    if (opis.dataset.oryginal === undefined) { opis.dataset.oryginal = opis.textContent; }
+    var tekst = pole.value.replace(/[\s\u00a0]/g, ""), poprzedni = parseInt(pole.dataset.poprzedni, 10);
+    if (!/^\d+$/.test(tekst) || isNaN(poprzedni)) { opis.textContent = opis.dataset.oryginal; opis.classList.remove("st-uwaga"); return; }
+    var d = parseInt(tekst, 10) - poprzedni, j = pole.dataset.jedn ? "\u00a0" + pole.dataset.jedn : "";
+    opis.textContent = d >= 0 ? "+" + tys(d) + j + " od ostatniego odczytu" : "mniej niż ostatnio (" + tys(poprzedni) + j + ") — sprawdź";
+    opis.classList.toggle("st-uwaga", d < 0);
+  }
+  function podgladTerminu(pole) {
+    var cel = panel().querySelector('[data-podglad-dla="' + pole.id + '"]'), m = parseInt(pole.dataset.plusMiesiecy, 10);
+    var p = (pole.value || "").split("-");
+    if (!cel || isNaN(m) || p.length !== 3) { return; }
+    var r = +p[0], mi = +p[1] - 1 + m, d = +p[2];
+    r += Math.floor(mi / 12); mi = mi % 12;
+    var ost = new Date(r, mi + 1, 0).getDate();
+    var dd = Math.min(d, ost);
+    cel.textContent = (dd < 10 ? "0" : "") + dd + "." + (mi < 9 ? "0" : "") + (mi + 1) + "." + r;
+  }
+  document.addEventListener("input", function (e) {
+    if (!e.target.matches) { return; }
+    if (e.target.matches("input[data-poprzedni]")) { roznica(e.target); }
+    if (e.target.matches("input[data-plus-miesiecy]")) { podgladTerminu(e.target); }
+  });
+  document.addEventListener("htmx:afterSettle", function (e) {
+    var otwarty = !!panel().querySelector(".panel");
+    document.body.classList.toggle("panel-otwarty", otwarty);
+    if (otwarty) {
+      liczVat();
+      panel().querySelectorAll("input[data-plus-miesiecy]").forEach(podgladTerminu);
+      panel().querySelectorAll("input[data-poprzedni]").forEach(function (p) { if (p.value) { roznica(p); } });
+    }
+  });
+  document.addEventListener("htmx:responseError", function (e) {
+    var kod = e.detail.xhr ? e.detail.xhr.status : 0;
+    pokaz(kod === 403 ? "Sesja wygasła albo strona jest nieaktualna — odśwież stronę."
+                      : "Błąd aplikacji (" + kod + ") — spróbuj ponownie za chwilę.");
+  });
+})();
+</script>
+</body>
+</html>

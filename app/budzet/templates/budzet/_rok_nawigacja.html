@@ -1,0 +1,6 @@
+{# Wybór roku (Pojazdy). Zmienne: rok, rok_poprzedni, rok_nastepny, opis, dodatek (np. "&filtr=olej") #}
+<div class="miesiac" hx-target="#zawartosc" hx-push-url="true">
+  {% if rok_poprzedni %}<a href="?rok={{ rok_poprzedni }}{{ dodatek }}" hx-get="?rok={{ rok_poprzedni }}{{ dodatek }}" aria-label="Poprzedni rok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>{% else %}<span class="miesiac-brak" aria-hidden="true"></span>{% endif %}
+  <span class="rok-srodek"><span>{{ rok }}</span>{% if opis %}<small class="drobny">{{ opis }}</small>{% endif %}</span>
+  {% if rok_nastepny %}<a href="?rok={{ rok_nastepny }}{{ dodatek }}" hx-get="?rok={{ rok_nastepny }}{{ dodatek }}" aria-label="Następny rok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>{% else %}<span class="miesiac-brak" aria-hidden="true"></span>{% endif %}
+</div>

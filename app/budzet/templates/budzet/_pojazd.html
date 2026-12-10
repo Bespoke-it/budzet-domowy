@@ -1,0 +1,160 @@
+{% load budzet_tags %}
+{# Karta pojazdu: przebieg, terminy z „Zrobione”, koszty roku, kartoteka (pojazdy.py) #}
+<a class="wstecz" href="{% url 'pojazdy' %}{% if not biezacy_rok %}?rok={{ rok }}{% endif %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Pojazdy</a>
+
+<header class="pojazd-naglowek">
+  {% include "budzet/_pojazd_ikona.html" with rodzaj=p.rodzaj_pojazdu duza=True %}
+  <div class="opis">
+    <h1>{{ p.nazwa }}</h1>
+    <span class="drobny">{{ meta }}</span>
+  </div>
+  {% if rola == 'ADMIN' %}
+  <button type="button" class="ikona-btn" hx-get="{% url 'pojazd_edycja' p.obiekt_id %}?wroc=karta&rok={{ rok }}" hx-target="#panel"
+          aria-label="Zmień dane pojazdu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
+  {% endif %}
+</header>
+
+{% if komunikat %}<div class="komunikat komunikat-ok" role="status">{{ komunikat }}</div>{% endif %}
+{% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+{% if not p.aktywny %}<div class="komunikat komunikat-info" role="note">Nieaktywny (sprzedany albo wycofany): terminy się nie liczą, koszty i kartoteka zostają.</div>{% endif %}
+
+{% if filtr != 'wszystko' %}{% include "budzet/_rok_nawigacja.html" with opis="" dodatek="&filtr="|add:filtr %}{% else %}{% include "budzet/_rok_nawigacja.html" with opis="" dodatek="" %}{% endif %}
+
+{% if p.licznik != 'BRAK' %}
+<section class="karta przebieg">
+  <div class="przebieg-gora">
+    <span class="opis">
+      <span class="drobny">{% if p.licznik == 'MTH' %}Licznik motogodzin{% else %}Przebieg{% endif %}</span>
+      <strong class="przebieg-stan liczba">{% if p.licznik_stan is not None %}{{ p.licznik_stan|tys }} {{ p.jedn }}{% else %}—{% endif %}</strong>
+      <span class="drobny">{% if p.licznik_data %}wpisany {{ p.licznik_data|date:"d.m.Y" }}{% else %}brak odczytu — wpisz stan licznika{% endif %}</span>
+    </span>
+    {% if moze_dodawac and p.aktywny %}<button type="button" class="przycisk przycisk-maly" hx-get="{% url 'przebiegi_formularz' %}?obiekt={{ p.obiekt_id }}&rok={{ rok }}" hx-target="#panel">Wpisz stan</button>{% endif %}
+  </div>
+  <div class="przebieg-wykres">
+    <div class="sekcja-gora"><span class="srednie">{% if p.licznik == 'MTH' %}Przepracowane{% else %}Przejechane{% endif %} w {{ rok }}</span><strong class="liczba">{{ przejechane|tys }} {{ p.jedn }}</strong></div>
+    {% include "budzet/_slupki.html" with slupki=km_slupki opis=km_opis niskie=True %}
+    <span class="drobny-12">{% if km_srednio %}śr. {{ km_srednio|tys }} {{ p.jedn }} / mies. · {% endif %}z odczytów licznika (różnica stanów na koniec miesięcy)</span>
+  </div>
+  {% if odczyty %}
+  <details class="odczyty">
+    <summary>Ostatnie odczyty ({{ odczyty|length }})</summary>
+    {% for o in odczyty %}
+    <div class="odczyt">
+      <span class="liczba">{{ o.data|date:"d.m.Y" }}</span>
+      <span class="liczba mocne">{{ o.stan|tys }} {{ p.jedn }}</span>
+      <span class="drobny liczba">{% if o.roznica is not None %}+{{ o.roznica|tys }}{% else %}pierwszy{% endif %}</span>
+      {% if moze_zmieniac %}
+      <button type="button" class="przycisk-tekst" hx-post="{% url 'przebieg_usun' o.przebieg_id %}" hx-target="#zawartosc"
+              hx-vals='{"obiekt_id": "{{ p.obiekt_id }}", "rok": "{{ rok }}"}'
+              hx-confirm="Usunąć odczyt {{ o.stan|tys }} {{ p.jedn }} z {{ o.data|date:'d.m.Y' }}?">usuń</button>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </details>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="sekcja">
+  <div class="sekcja-gora">
+    <h2>Terminy</h2>
+    {% if moze_zmieniac and p.aktywny %}<button type="button" class="przycisk-link" hx-get="{% url 'termin_pojazdu_nowy' p.obiekt_id %}?rok={{ rok }}" hx-target="#panel">+ Dodaj termin</button>{% endif %}
+  </div>
+  <div class="karta">
+  {% for t in terminy %}
+    <div class="termin-pojazdu" id="termin-{{ t.termin_id }}">
+      {% include "budzet/_termin_ikona.html" with rodzaj=t.rodzaj klasa=t.klasa %}
+      <div class="opis">
+        <div class="termin-gora">
+          <span class="nazwa">{{ t.nazwa }}</span>
+          {% if moze_zmieniac %}
+          <button type="button" class="ikona-btn waska" hx-get="{% url 'termin_pojazdu_edycja' t.termin_id %}?rok={{ rok }}" hx-target="#panel"
+                  aria-label="Zmień termin: {{ t.nazwa }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
+          {% endif %}
+        </div>
+        <span class="kiedy-{{ t.klasa }}">{{ t.kiedy }}</span>
+        {% if t.pasek is not None %}<div class="pasek pasek-jasny pasek-terminu" aria-hidden="true"><div class="{% if t.klasa == 'zle' %}przekroczony{% elif t.klasa == 'blisko' %}blisko{% endif %}" style="width: {{ t.pasek }}%"></div></div>{% endif %}
+        <span class="drobny-12">{% if t.dodatek %}{{ t.dodatek }} · {% endif %}{{ t.cykl }}{% if t.ostatnio_data %} · ostatnio {{ t.ostatnio_data|date:"d.m.Y" }}{% endif %}</span>
+        {% if moze_dodawac %}
+        <div class="termin-akcje">
+          <button type="button" class="kwota-btn zrobione" hx-get="{% url 'termin_wykonaj' t.termin_id %}?rok={{ rok }}" hx-target="#panel"
+                  aria-label="Zrobione: {{ t.nazwa }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Zrobione</button>
+          {% if t.ostatnie_wykonanie_id %}
+          <button type="button" class="przycisk-tekst" hx-post="{% url 'termin_wykonaj_cofnij' t.termin_id %}" hx-target="#zawartosc"
+                  hx-vals='{"rok": "{{ rok }}"}'
+                  hx-confirm="Cofnąć „Zrobione” z {{ t.ostatnie_wykonanie_data|date:'d.m.Y' }}? Termin wróci do poprzedniego, a wpis dodany automatycznie zostanie anulowany.">cofnij „Zrobione” z {{ t.ostatnie_wykonanie_data|date:"d.m" }}</button>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="pusto">{% if p.aktywny %}Brak terminów.{% if p.rodzaj_pojazdu != 'MASZYNA' %} Daty OC i badania ustawisz w danych pojazdu (ołówek u góry).{% endif %}{% else %}Pojazd nieaktywny — terminy wyłączone.{% endif %}</div>
+  {% endfor %}
+  </div>
+</section>
+
+<section class="sekcja">
+  <div class="sekcja-gora">
+    <h2>Koszty w {{ rok }}</h2>
+    {% if moze_dodawac and p.aktywny %}<a class="przycisk-link" href="{% url 'dodaj' %}?obiekt_id={{ p.obiekt_id }}{% if kat_paliwo %}&kategoria_id={{ kat_paliwo }}{% endif %}&zmiana=obiekt">+ Tankowanie</a>{% else %}<span class="drobny">kwoty w budżecie</span>{% endif %}
+  </div>
+  <div class="karta paliwo-karta">
+    <div class="pojazd-wiersz">
+      <span class="baner-ikona" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg></span>
+      <span class="opis"><span class="srednie">Paliwo {% if biezacy_rok %}od stycznia{% else %}w {{ rok }}{% endif %}</span><span class="drobny-12">{% if tankowan %}{{ tankowan|odmiana:"tankowanie,tankowania,tankowań" }}{% if pal_brutto != pal_budzet %} · brutto {{ pal_brutto|zl }}{% endif %}{% else %}bez tankowań{% endif %}</span></span>
+      <strong class="liczba pojazd-suma">{{ pal_budzet|zl }}</strong>
+    </div>
+    {% if tankowan %}
+    {% include "budzet/_slupki.html" with slupki=pal_slupki opis=slupki_opis %}
+    <div class="sekcja-gora drobny-12"><span>{% if pal_srednio %}śr. {{ pal_srednio|zl }} / mies.{% endif %}</span><span>{% if na_100 %}≈ {{ na_100|zl }} na 100 km{% endif %}</span></div>
+    {% endif %}
+  </div>
+  <div class="karta">
+  {% for k in lista_kosztow %}
+    <div class="wiersz">
+      <span class="opis"><span>{{ k.nazwa }}</span><span class="drobny-12">{{ k.ile|odmiana:"wydatek,wydatki,wydatków" }}{% if k.brutto != k.budzet %} · brutto {{ k.brutto|zl }}{% endif %}</span></span>
+      <strong class="liczba">{{ k.budzet|zl }}</strong>
+    </div>
+  {% empty %}
+    <div class="pusto">Brak wydatków z tym pojazdem w {{ rok }}. W Dodaj wybierz go w „Czego dotyczy”.</div>
+  {% endfor %}
+  {% if lista_kosztow %}
+    <div class="wiersz wiersz-suma"><span class="opis">Razem</span><strong class="liczba">{{ razem|zl }}</strong></div>
+  {% endif %}
+  </div>
+  <p class="podpowiedz">Kwoty w budżecie{% if vat_odliczony %} (z odliczonym VAT): brutto z dokumentów {{ razem_brutto|zl }} · VAT odliczony {{ vat_odliczony|zl }}{% endif %}.</p>
+</section>
+
+<section class="sekcja" id="kartoteka">
+  <div class="sekcja-gora">
+    <h2>Kartoteka</h2>
+    {% if moze_dodawac %}<button type="button" class="przycisk-link" hx-get="{% url 'wpis_pojazdu' p.obiekt_id %}?rok={{ rok }}" hx-target="#panel">+ Dodaj wpis</button>{% endif %}
+  </div>
+  {% if wpisow %}
+  <div class="pigulki" hx-target="#zawartosc" hx-push-url="true">
+    {% for kod, nazwa in filtry %}<a class="pigulka{% if kod == filtr %} wybrana{% endif %}" href="?rok={{ rok }}&filtr={{ kod }}#kartoteka" hx-get="?rok={{ rok }}&filtr={{ kod }}"{% if kod == filtr %} aria-current="true"{% endif %}>{{ nazwa }}</a>{% endfor %}
+  </div>
+  {% endif %}
+  {% for w in wpisy %}
+  <article class="wpis{% if w.wpis_id == wyroznij %} wyrozniona{% endif %}" id="wpis-{{ w.wpis_id }}">
+    <div class="wpis-gora">
+      <span class="drobny liczba">{{ w.data|date:"d.m.Y" }}{% if w.licznik is not None %} · {{ w.licznik|tys }} {{ p.jedn }}{% endif %}</span>
+      {% if w.koszt_brutto is not None %}<strong class="liczba{% if w.wydatek_anulowany %} przekreslona{% endif %}">{{ w.koszt_brutto|zl }}</strong>{% endif %}
+    </div>
+    <h3>{{ w.tytul }}</h3>
+    {% if w.tagi or w.zrodlo_nazwa or w.wydatek_anulowany %}
+    <div class="meta">{% for t in w.tagi %}<span class="tag">{{ t }}</span>{% endfor %}{% if w.zrodlo_nazwa %}<span class="tag {{ w.zrodlo_klasa }}">{{ w.zrodlo_nazwa }}</span>{% endif %}{% if w.wydatek_anulowany %}<span class="tag tag-uwaga">wydatek anulowany</span>{% endif %}</div>
+    {% endif %}
+    {% if w.opis %}<p class="wpis-opis">{{ w.opis|linebreaksbr }}</p>{% endif %}
+    <div class="wpis-dol">
+      <span class="drobny-12">{% if w.wykonal %}wykonał: {{ w.wykonal }} · {% endif %}wpisał(a): {{ w.wprowadzil }}</span>
+      {% if moze_dodawac %}<button type="button" class="przycisk-tekst" hx-post="{% url 'wpis_pojazdu_anuluj' w.wpis_id %}" hx-target="#zawartosc"
+              hx-vals='{"obiekt_id": "{{ p.obiekt_id }}", "rok": "{{ rok }}"}'
+              hx-confirm="Anulować wpis „{{ w.tytul }}”?{% if w.wydatek_z_wpisu and not w.wydatek_anulowany %} Wydatek dodany razem z wpisem też zostanie anulowany.{% endif %}">anuluj</button>{% endif %}
+    </div>
+  </article>
+  {% empty %}
+  <div class="karta"><div class="pusto">{% if wpisow %}Brak wpisów w tej grupie.{% else %}Kartoteka jest pusta. Dodaj wymianę oleju, opony, naprawę — z kosztem albo bez.{% endif %}</div></div>
+  {% endfor %}
+</section>

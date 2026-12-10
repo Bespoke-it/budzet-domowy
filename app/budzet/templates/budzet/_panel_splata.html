@@ -1,0 +1,29 @@
+{% load budzet_tags %}
+{# Panel od dołu: spłata karty kredytowej za termin — łączna kwota i data spłaty (zawsze do ustawienia) #}
+<div class="panel-tlo" data-zamknij></div>
+<form class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-tytul"
+      hx-post="{% url 'karta_splac' k.zrodlo_id k.termin|date:'Y-m-d' %}" hx-target="#zawartosc" hx-disabled-elt="find button[type=submit]">
+  <input type="hidden" name="m" value="{{ m }}">
+  <input type="hidden" name="z_panelu" value="1">
+  <div class="panel-naglowek">
+    <h2 id="panel-tytul">{% if poprawka %}Zmień spłatę karty{% else %}Spłata karty{% endif %}</h2>
+    <p class="drobny">{{ k.karta }} · {{ k.posiadacz }} · termin {{ k.termin|date:"d.m.Y" }} · zakupy {{ k.zakupy|zl }}{% if k.splacono %} · spłacono dotąd {{ k.splacono|zl }}{% endif %}</p>
+  </div>
+  {% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+  <div class="pole">
+    <label for="kwota-panel">Łącznie spłacono za ten termin</label>
+    <div class="kwota-wpis kwota-wpis-panel">
+      <input id="kwota-panel" name="kwota" inputmode="decimal" value="{{ kwota_tekst }}" required autocomplete="off">
+      <span>zł</span>
+    </div>
+  </div>
+  <div class="pole">
+    <label for="data-panel">Data spłaty</label>
+    <input id="data-panel" type="date" name="data" value="{{ data|date:'Y-m-d' }}" required>
+  </div>
+  <p class="drobny" style="margin: -6px 0 0">Mniejsza kwota niż zakupy = spłata częściowa; karta zostaje na liście z kwotą, której brakuje.</p>
+
+  <button type="submit" class="przycisk przycisk-zielony przycisk-pelny">{% if poprawka %}Zapisz zmianę{% else %}Zapisz spłatę{% endif %}</button>
+  <button type="button" class="przycisk-anuluj" data-zamknij>Anuluj</button>
+</form>

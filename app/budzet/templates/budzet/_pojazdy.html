@@ -1,0 +1,102 @@
+{% load budzet_tags %}
+{# Zakładka Pojazdy: terminy wszystkich pojazdów, przebiegi za miesiąc, paliwo i koszty roku (pojazdy.py) #}
+{% if komunikat %}<div class="komunikat komunikat-ok" role="status">{{ komunikat }}</div>{% endif %}
+{% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+{% if biezacy_rok %}{% include "budzet/_rok_nawigacja.html" with opis="koszty od stycznia do dziś" %}{% else %}{% include "budzet/_rok_nawigacja.html" with opis="koszty całego roku" %}{% endif %}
+
+<div class="podsumowanie">
+  <div class="podsumowanie-gora">
+    <span class="podsumowanie-tytul">Terminy</span>
+    <span class="drobny">stan na {{ dzis|date:"d.m.Y" }}</span>
+  </div>
+  <div class="terminy-liczby">
+    <span><strong class="podsumowanie-duza liczba{% if po_terminie %} terminy-zle{% endif %}">{{ po_terminie }}</strong><span class="drobny">po terminie</span></span>
+    <span><strong class="podsumowanie-duza liczba{% if blisko %} terminy-blisko{% endif %}">{{ blisko }}</strong><span class="drobny">w ciągu 30 dni albo blisko limitu licznika</span></span>
+  </div>
+  <div class="podsumowanie-kwoty podsumowanie-dol">
+    <span><span class="drobny">Paliwo {% if biezacy_rok %}od stycznia{% else %}w {{ rok }}{% endif %}</span><strong class="liczba">{{ paliwo|zl }}</strong></span>
+    <span class="prawa"><span class="drobny">Wszystkie koszty pojazdów</span><strong class="liczba">{{ koszty|zl }}</strong></span>
+  </div>
+  <span class="drobny">kwoty w budżecie (firmowe bez odliczonego VAT) · bez leasingu, rat i wykupu</span>
+</div>
+
+{% if z_licznikiem and moze_dodawac %}
+<button type="button" class="baner" hx-get="{% url 'przebiegi_formularz' %}?rok={{ rok }}" hx-target="#panel">
+  <span class="baner-ikona{% if brak %} baner-ikona-uwaga{% endif %}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg></span>
+  <span class="opis">
+    <span class="nazwa">Przebiegi za {{ miesiac_nazwa }}</span>
+    <span class="{% if brak %}st-uwaga{% else %}st-ok{% endif %} drobny-13">wpisane {{ wpisane }} z {{ z_licznikiem }}{% if brak %} · brakuje: {{ brak|join:", " }}{% endif %}</span>
+  </span>
+  <span class="baner-akcja">Wpisz</span>
+</button>
+{% endif %}
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Najbliższe terminy</h2><span class="drobny">wszystkie pojazdy</span></div>
+  <div class="karta">
+  {% for t in najblizsze %}
+    <a class="najblizsze termin-link" href="{% url 'pojazd' t.obiekt_id %}">
+      <span class="kropka kropka-{{ t.klasa }}" aria-hidden="true"></span>
+      <span class="opis"><span>{{ t.nazwa }}</span><span class="drobny">{{ t.pojazd }}</span></span>
+      <span class="termin-kiedy"><span class="kiedy-{{ t.klasa }}">{{ t.kiedy }}</span>{% if t.dodatek %}<span class="drobny">{{ t.dodatek }}</span>{% endif %}</span>
+    </a>
+  {% empty %}
+    <div class="pusto">Brak terminów. OC, badanie i wymianę oleju ustawisz przy dodawaniu pojazdu, inne — na jego karcie.</div>
+  {% endfor %}
+  </div>
+</section>
+
+{% for g in grupy %}
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>{{ g.nazwa }}</h2><span class="drobny">paliwo <span class="liczba">{{ g.paliwo|zl }}</span></span></div>
+  {% for p in g.pojazdy %}
+  <a class="pojazd-kafel{% if p.obiekt_id == wyroznij %} wyrozniona{% endif %}" id="pojazd-{{ p.obiekt_id }}"
+     href="{% url 'pojazd' p.obiekt_id %}{% if not biezacy_rok %}?rok={{ rok }}{% endif %}">
+    <span class="pojazd-glowa">
+      {% include "budzet/_pojazd_ikona.html" with rodzaj=p.rodzaj_pojazdu %}
+      <span class="opis">
+        <span class="nazwa">{{ p.nazwa }}</span>
+        <span class="meta"><span>{{ p.meta }}</span>{% if p.brak_rej %}<span class="st-uwaga">uzupełnij nr rej.</span>{% endif %}</span>
+      </span>
+      <svg class="strzalka" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </span>
+    {% if p.chipy %}
+    <span class="chipy">{% for c in p.chipy %}<span class="chip chip-{{ c.klasa }}">{{ c.chip }}</span>{% endfor %}{% if p.chipow_wiecej %}<span class="chip chip-ok">+{{ p.chipow_wiecej }}</span>{% endif %}</span>
+    {% endif %}
+    <span class="pojazd-wiersz pojazd-wiersz-linia">
+      <svg class="ikona-18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16"/><path d="M3 21h12"/><path d="M4 10h10"/><path d="M14 8h2a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg>
+      <span class="opis"><span class="srednie">Paliwo {% if biezacy_rok %}od stycznia{% else %}w {{ rok }}{% endif %}</span><span class="drobny-12">{{ p.tank_tekst }}</span></span>
+      <span class="pojazd-kwota"><strong class="liczba">{{ p.paliwo|zl }}</strong><span class="drobny-12">wszystkie koszty <span class="liczba">{{ p.koszty|zl }}</span></span></span>
+    </span>
+    <span class="pojazd-wiersz">
+      <svg class="ikona-18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg>
+      <span class="opis"><span class="srednie">{{ p.przej_etykieta }}</span><span class="drobny-12{% if p.licznik_uwaga %} st-uwaga{% endif %}">{{ p.licznik_tekst }}</span></span>
+      <strong class="liczba">{{ p.przej_tekst }}</strong>
+    </span>
+  </a>
+  {% endfor %}
+</section>
+{% empty %}
+<div class="karta"><div class="pusto">Nie ma jeszcze pojazdów ani maszyn.{% if admin %} Dodaj pierwszy poniżej.{% endif %}</div></div>
+{% endfor %}
+
+{% if nieaktywne %}
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Nieaktywne</h2><span class="drobny">sprzedane, wycofane</span></div>
+  <div class="karta">
+  {% for p in nieaktywne %}
+    <a class="pozycja wylaczona pozycja-link" href="{% url 'pojazd' p.obiekt_id %}{% if not biezacy_rok %}?rok={{ rok }}{% endif %}">
+      <span class="opis"><span class="nazwa">{{ p.nazwa }}</span><span class="meta"><span>{{ p.meta }}</span></span></span>
+      <strong class="liczba">{{ p.koszty|zl }}</strong>
+    </a>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if admin %}
+<button type="button" class="dodaj-kreska" hx-get="{% url 'pojazd_nowy' %}?rok={{ rok }}" hx-target="#panel">+ Dodaj pojazd lub maszynę</button>
+{% endif %}
+
+<p class="podpowiedz">Paliwo i koszty liczą się z wydatków, w których w Dodaj wybierzesz pojazd w „Czego dotyczy” (koszty z inFakt — po numerze rejestracyjnym). Stan licznika wpisuj osobno, wystarczy raz w miesiącu. OC i badanie po „Zrobione” przesuwają się zawsze o rok od dnia wykonania.</p>

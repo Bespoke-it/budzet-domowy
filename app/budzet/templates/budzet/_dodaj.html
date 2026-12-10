@@ -1,0 +1,28 @@
+{% load budzet_tags %}
+{% if sukces %}
+  <div class="komunikat komunikat-ok" role="status">
+    Zapisano: <strong>{{ sukces.kategoria }}</strong> · {{ sukces.kwota_brutto|zl }}
+    {% if sukces.zrodlo_platnosci %} · {{ sukces.zrodlo_platnosci }}{% endif %}{% if sukces.konto %} · {{ sukces.konto }}{% endif %}
+    {% if sukces.termin_splaty_karty %}<br>Spłata karty do {{ sukces.termin_splaty_karty|date:"d.m.Y" }}{% endif %}
+    {% for o in pojazdy %}{% if o.obiekt_id == sukces.obiekt_id %}<br><a href="{% url 'pojazd' o.obiekt_id %}">Karta pojazdu: {{ o.nazwa }} →</a>{% endif %}{% endfor %}
+  </div>
+{% endif %}
+{% if blad %}
+  <div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>
+{% endif %}
+
+{% if ja.rola == 'ODCZYT' %}
+  <div class="komunikat komunikat-info">Twoje konto ma tylko podgląd — dodawanie jest wyłączone.</div>
+{% else %}
+<form id="formularz" method="post" action="{% url 'dodaj' %}"
+      hx-post="{% url 'dodaj' %}" hx-target="#dodaj" hx-swap="innerHTML"
+      hx-disabled-elt="find button[type=submit]" hx-disinherit="hx-disabled-elt" autocomplete="off">
+  {% csrf_token %}
+  {% include "budzet/_dodaj_pola.html" %}
+  <button type="submit" class="przycisk przycisk-pelny">Zapisz</button>
+</form>
+{% endif %}
+
+<section class="sekcja" id="ostatnie">
+  {% include "budzet/_ostatnie.html" %}
+</section>

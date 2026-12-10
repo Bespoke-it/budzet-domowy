@@ -1,0 +1,165 @@
+{% load budzet_tags %}
+<div id="wykresy" class="wykresy">
+
+<form class="filtry" id="wykresy-filtry" hx-get="{% url 'wykresy' %}" hx-target="#zawartosc" hx-push-url="true" hx-trigger="change">
+  <div class="dwie-kolumny">
+    <div class="pole">
+      <label for="f-rok">Rok</label>
+      <select id="f-rok" name="rok">{% for r in lata %}<option value="{{ r }}" {% if r == f.rok %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+    </div>
+    <div class="pole">
+      <label for="f-mc">Do miesiąca</label>
+      <select id="f-mc" name="mc">{% for n, nazwa in miesiace %}<option value="{{ n }}" {% if n == f.mc %}selected{% endif %}>{{ nazwa }}</option>{% endfor %}</select>
+    </div>
+  </div>
+  <div class="przelacznik przelacznik-maly" role="radiogroup" aria-label="Zakres danych">
+    {% for kod, nazwa in zakresy %}<label><input type="radio" name="zakres" value="{{ kod }}" {% if f.zakres == kod %}checked{% endif %}><span>{{ nazwa }}</span></label>{% endfor %}
+  </div>
+  <div class="dwie-kolumny">
+    {% if osoby|length > 1 %}
+    <div class="pole">
+      <label for="f-osoba">Osoba</label>
+      <select id="f-osoba" name="osoba"><option value="">Wszyscy</option>{% for o in osoby %}<option value="{{ o.osoba_id }}" {% if o.osoba_id == f.osoba_id %}selected{% endif %}>{{ o.osoba }}</option>{% endfor %}</select>
+    </div>
+    {% endif %}
+    <div class="pole">
+      <label for="f-poziom">Porównania</label>
+      <select id="f-poziom" name="poziom">{% for kod, nazwa in poziomy %}<option value="{{ kod }}" {% if f.poziom == kod %}selected{% endif %}>{{ nazwa }}</option>{% endfor %}</select>
+    </div>
+  </div>
+  <label class="przelacznik-firmowe">
+    <input type="checkbox" name="bez_wydarzen" value="1" {% if f.bez_wydarzen %}checked{% endif %}>
+    <span>Bez wydarzeń (wakacje, święta…) w strukturze i porównaniach</span>
+  </label>
+</form>
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Przychody, wydatki, wynik</h2><span class="drobny">{{ f.rok }}</span></div>
+  <div class="vat-karta">
+  {% if trend.ma_dane %}
+    <div class="wykres-pole" style="height: 280px"><canvas id="w-trend" role="img" aria-label="Przychody, wydatki i wynik w kolejnych miesiącach {{ f.rok }}"></canvas></div>
+    <p class="drobny">Kreskowanie to plan — niezapłacone terminy. Wydarzenia (wakacje, święta…) są osobnym kolorem w słupku wydatków.</p>
+    {% include "budzet/_wykres_tabela.html" with t=trend.tabela %}
+  {% else %}
+    <div class="pusto">Brak operacji i planu w {{ f.rok }} dla wybranych filtrów.</div>
+  {% endif %}
+  </div>
+</section>
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Na co idą wydatki</h2><span class="drobny">styczeń–{{ miesiac_nazwa }} {{ f.rok }}{% if struktura.ma_dane %} · razem {{ struktura.razem|zl0 }}{% endif %}</span></div>
+  <div class="vat-karta">
+  {% if struktura.ma_dane %}
+    <div class="wykres-pole" style="height: {{ struktura.wysokosc }}px"><canvas id="w-struktura" role="img" aria-label="Wydatki według kategorii głównych"></canvas></div>
+    {% include "budzet/_wykres_tabela.html" with t=struktura.tabela %}
+  {% else %}
+    <div class="pusto">Brak wydatków w tym okresie.</div>
+  {% endif %}
+  </div>
+</section>
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Budżet a wydane narastająco</h2><span class="drobny">styczeń–{{ miesiac_nazwa }} {{ f.rok }}</span></div>
+  <div class="vat-karta">
+  {% if budzet.ma_dane %}
+    <div class="wykres-pole" style="height: {{ budzet.wysokosc }}px"><canvas id="w-budzet" role="img" aria-label="Wydane i limit narastająco według kategorii"></canvas></div>
+    {% if budzet.przekroczone %}<p class="drobny st-uwaga">Ponad limitem: {{ budzet.przekroczone|join:", " }}.</p>{% endif %}
+    {% if not budzet.rok_wczesniej %}<p class="drobny">Rok wcześniej: brak danych — baza zaczęła działać później.</p>{% endif %}
+    <p class="drobny">Limity są wspólne dla gospodarstwa; wydane — wszystkie wydatki kategorii.</p>
+    {% include "budzet/_wykres_tabela.html" with t=budzet.tabela %}
+  {% else %}
+    <div class="pusto">Brak limitów i wydatków w tym okresie.</div>
+  {% endif %}
+  </div>
+</section>
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Porównanie okresów</h2><span class="drobny">{{ porownanie.nazwa }}</span></div>
+  <div class="vat-karta">
+  {% if porownanie.ma_dane %}
+    <div class="wykres-pole" style="height: 250px"><canvas id="w-porownanie" role="img" aria-label="Przychody, wydatki i wynik: bieżący okres i okresy porównawcze"></canvas></div>
+    <div class="tl tl-porownanie">
+      <div class="tl-w tl-glowa"><span></span><span>{{ porownanie.nazwa }}</span><span>{% if porownanie.ma_rok %}Zmiana{% endif %}</span></div>
+      {% for p in porownanie.podsumowanie %}
+      <div class="tl-w"><span>{{ p.etykieta }}</span><span class="liczba">{{ p.kwota|zl0 }}</span>
+        <span class="liczba drobny">{% if p.zmiana is None %}{% if porownanie.ma_rok %}—{% endif %}{% else %}{% if p.zmiana > 0 %}+{% endif %}{{ p.zmiana|zl0 }}{% if p.zmiana_proc is not None %} ({% if p.zmiana_proc > 0 %}+{% endif %}{{ p.zmiana_proc|floatformat:"-1" }}%){% endif %}{% endif %}</span></div>
+      {% endfor %}
+    </div>
+    {% if not porownanie.ma_rok %}
+    <p class="drobny st-uwaga">Brak danych za {{ porownanie.nazwa_rok }} — baza zaczęła działać później. Porównanie z rokiem wcześniej pojawi się, gdy baza obejmie cały tamten okres.</p>
+    {% else %}
+    <p class="drobny">Rok wcześniej: {{ porownanie.nazwa_rok }}.</p>
+    {% endif %}
+    {% if f.poziom != 'YTD' and not porownanie.ma_poprzedni and not f.bez_wydarzen %}
+    <p class="drobny">Poprzedni {% if f.poziom == 'KWARTAL' %}kwartał{% else %}miesiąc{% endif %} ({{ porownanie.nazwa_poprzedni }}): brak danych — baza zaczęła działać później.</p>
+    {% endif %}
+    {% if f.bez_wydarzen %}<p class="drobny">Wydatki bez wydarzeń; poprzedni okres jest pominięty (nie ma wariantu bez wydarzeń).</p>{% endif %}
+    {% if not porownanie.zakonczony %}<p class="drobny">Bieżący okres jeszcze trwa — porównanie z pełnym okresem rok wcześniej zaniża wydatki.</p>{% endif %}
+
+    {% if porownanie.kategorie %}
+    <details class="wykres-tabela">
+      <summary>Wydatki według kategorii</summary>
+      <div class="tabela-przewijana">
+        <table>
+          <thead><tr><th scope="col">Kategoria</th><th scope="col">Teraz</th>{% if porownanie.ma_rok %}<th scope="col">Rok wcześniej</th><th scope="col">Zmiana</th>{% endif %}</tr></thead>
+          <tbody>
+          {% for k in porownanie.kategorie %}
+            <tr><th scope="row">{{ k.nazwa }}</th><td class="liczba">{{ k.kwota|zl0:"bez" }}</td>
+              {% if porownanie.ma_rok %}<td class="liczba">{{ k.rok|zl0:"bez" }}</td><td class="liczba">{% if k.zmiana is None %}—{% else %}{% if k.zmiana > 0 %}+{% endif %}{{ k.zmiana|zl0:"bez" }}{% if k.zmiana_proc is not None %} ({% if k.zmiana_proc > 0 %}+{% endif %}{{ k.zmiana_proc|floatformat:"-1" }}%){% endif %}{% endif %}</td>{% endif %}
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+    {% endif %}
+  {% else %}
+    <div class="pusto">Brak operacji w tym okresie.</div>
+  {% endif %}
+  </div>
+</section>
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Oszczędności — salda</h2><span class="drobny">koniec miesiąca, {{ f.rok }}</span></div>
+  <div class="vat-karta">
+  {% if salda.ma_dane %}
+    <div class="wykres-pole" style="height: 240px"><canvas id="w-salda" role="img" aria-label="Salda kont oszczędnościowych na koniec miesięcy {{ f.rok }}"></canvas></div>
+    {% include "budzet/_wykres_tabela.html" with t=salda.tabela %}
+  {% else %}
+    <div class="pusto">Brak kont oszczędnościowych w {{ f.rok }}.</div>
+  {% endif %}
+  </div>
+</section>
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Wydarzenia</h2>
+    {% if moze_edytowac %}<a class="drobny" href="{% url 'wydarzenia' %}">Zarządzaj wydarzeniami</a>{% endif %}
+  </div>
+  <div class="vat-karta">
+  {% if wydarzenia.ma_dane %}
+    {% if wydarzenia.etykiety %}
+    <div class="wykres-pole" style="height: {{ wydarzenia.wysokosc }}px"><canvas id="w-wydarzenia" role="img" aria-label="Koszt wydarzeń w {{ f.rok }}"></canvas></div>
+    {% endif %}
+    <div class="wydarzenia-lista">
+    {% for w in wydarzenia.lista %}
+      <details class="wydarzenie">
+        <summary>
+          <span class="opis"><span class="nazwa">{{ w.nazwa }}</span>
+            <span class="meta"><span class="tag">{{ w.typ_nazwa }}</span>{% if not w.aktywne %}<span class="tag">wyłączone</span>{% endif %}<span>{{ w.data_od|date:"d.m" }}{% if w.data_do != w.data_od %}–{{ w.data_do|date:"d.m" }}{% endif %}</span></span></span>
+          <strong class="liczba">{{ w.koszt_lacznie|zl0 }}</strong>
+        </summary>
+        {% for k in w.kategorie %}<div class="vat-wiersz"><span>{{ k.kategoria_glowna }}</span><span class="liczba">{{ k.kwota|zl0 }}</span></div>
+        {% empty %}<p class="drobny">Brak wydatków przypisanych do tego wydarzenia.</p>{% endfor %}
+        {% if w.liczba_operacji %}<p class="drobny">{{ w.liczba_operacji|odmiana:"operacja,operacje,operacji" }}{% if w.dni > 1 %} · {{ w.dni }} dni{% endif %}</p>{% endif %}
+      </details>
+    {% endfor %}
+    </div>
+  {% else %}
+    <div class="pusto">Brak wydarzeń w {{ f.rok }}. Wydarzenia (wakacje, urodziny, święta, remont) wybierasz przy dodawaniu wydatku.</div>
+  {% endif %}
+  </div>
+</section>
+
+{{ dane_js|json_script:"wykresy-dane" }}
+<script>setTimeout(function () { if (window.rysujWykresy) { window.rysujWykresy(); } }, 0);</script>
+</div>

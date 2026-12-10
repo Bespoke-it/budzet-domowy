@@ -1,0 +1,44 @@
+{% load budzet_tags %}
+{# Panel od dołu: „Zrobione” przy terminie pojazdu — następny termin liczy się od dnia wykonania (pojazdy.py) #}
+<div class="panel-tlo" data-zamknij></div>
+<form class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-tytul"
+      hx-post="{% url 'termin_wykonaj_zapisz' t.termin_id %}" hx-target="#zawartosc" hx-disabled-elt="find button[type=submit]">
+  <input type="hidden" name="z_panelu" value="1">
+  <input type="hidden" name="rok" value="{{ rok }}">
+  <input type="hidden" name="klucz" value="{{ klucz }}">
+  <div class="panel-naglowek">
+    <h2 id="panel-tytul">Zrobione: {{ t.nazwa }}</h2>
+    <p class="drobny">{{ t.pojazd }} · {{ cykl }}</p>
+  </div>
+  {% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+  {% now "Y-m-d" as dzis_iso %}
+  <div class="pole">
+    <label for="wyk-data">Data wykonania</label>
+    <input id="wyk-data" type="date" name="data" value="{{ data }}" max="{{ dzis_iso }}" required
+           {% if t.co_miesiecy %}data-plus-miesiecy="{{ t.co_miesiecy }}"{% endif %}>
+    {% if t.co_miesiecy %}<span class="drobny-12">następny termin: <strong data-podglad-dla="wyk-data">{{ nastepny|date:"d.m.Y"|default:"" }}</strong>{% if licznikowy and t.co_licznik %} albo po {{ t.co_licznik|tys }} {{ jedn }}{% endif %}</span>{% endif %}
+  </div>
+
+  {% if licznikowy %}
+  <div class="pole">
+    <label for="wyk-licznik">Stan licznika przy wykonaniu <span class="drobny">(opcjonalnie)</span></label>
+    <div class="kwota-wpis kwota-wpis-maly">
+      <input id="wyk-licznik" name="licznik" inputmode="numeric" autocomplete="off" value="{{ licznik }}" placeholder="ostatni odczyt">
+      <span>{{ jedn }}</span>
+    </div>
+    <span class="drobny-12">puste — weźmiemy ostatni odczyt sprzed tej daty</span>
+  </div>
+  {% endif %}
+
+  {% if t.rodzaj != 'OC' %}
+  <div class="pole">
+    <label for="wyk-opis">Opis do kartoteki <span class="drobny">(opcjonalnie)</span></label>
+    <input id="wyk-opis" name="opis" maxlength="1000" value="{{ opis }}" autocomplete="off" placeholder="np. olej 5W30, filtr oleju i powietrza">
+  </div>
+  <p class="drobny-12 panel-uwaga">Trafi też do kartoteki (bez kosztu).{% if t.rodzaj == 'OLEJ' %} Z kosztem? Użyj „+ Dodaj wpis” i zaznacz olej — termin przesunie się sam.{% endif %}</p>
+  {% endif %}
+
+  <button type="submit" class="przycisk przycisk-pelny przycisk-zielony">Zapisz — zrobione</button>
+  <button type="button" class="przycisk-anuluj" data-zamknij>Anuluj</button>
+</form>

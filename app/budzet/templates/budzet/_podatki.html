@@ -1,0 +1,210 @@
+{% load budzet_tags %}
+{# Zakładka Podatki: wszystko to szacunek na podstawie operacji, planu i parametrów z cfg.parametr_podatkowy #}
+<div class="miesiac" hx-target="#zawartosc" hx-push-url="true">
+  <a href="?rok={{ rok_poprzedni }}&wspolnie={% if wspolnie %}1{% else %}0{% endif %}" hx-get="?rok={{ rok_poprzedni }}&wspolnie={% if wspolnie %}1{% else %}0{% endif %}" aria-label="Poprzedni rok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+  <span>Rok {{ rok }}</span>
+  <a href="?rok={{ rok_nastepny }}&wspolnie={% if wspolnie %}1{% else %}0{% endif %}" hx-get="?rok={{ rok_nastepny }}&wspolnie={% if wspolnie %}1{% else %}0{% endif %}" aria-label="Następny rok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+</div>
+
+{% if wspolne_mozliwe %}
+<div class="przelacznik przelacznik-maly" hx-target="#zawartosc" hx-push-url="true" role="group" aria-label="Sposób rozliczenia">
+  <label><input type="radio" name="wsp" {% if wspolnie %}checked{% endif %} hx-get="?rok={{ rok }}&wspolnie=1" hx-trigger="change"><span>Wspólnie</span></label>
+  <label><input type="radio" name="wsp" {% if not wspolnie %}checked{% endif %} hx-get="?rok={{ rok }}&wspolnie=0" hx-trigger="change"><span>Osobno</span></label>
+</div>
+{% endif %}
+
+{% if not p %}
+<div class="komunikat komunikat-info" role="status">Brak parametrów podatkowych na rok {{ rok }}. Dodaj je w tabeli cfg.parametr_podatkowy (progi, stawki, kwota zmniejszająca).</div>
+{% else %}
+{% if not p.czy_potwierdzone %}
+<div class="komunikat komunikat-info" role="note">Parametry {{ p.rok }} to <strong>projekt przepisów</strong> — progi i stawki mogą się zmienić. Wyliczenia poniżej są orientacyjne.{% if p.uwagi %} {{ p.uwagi }}{% endif %}</div>
+{% endif %}
+
+{% if not podatnicy %}
+<div class="karta"><div class="pusto">Brak przychodów z działalności ani zasiłku w {{ rok }} — nie ma czego liczyć.</div></div>
+{% else %}
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Próg skali podatkowej</h2><span class="drobny">{% if wspolnie %}połowa dochodu łącznego{% else %}dochód osoby{% endif %}</span></div>
+  <div class="vat-karta">
+    <div class="prog" role="img" aria-label="Dochód {{ pasek.rok|zl0 }}, próg {{ pasek.prog1|zl0 }}">
+      <div class="prog-rok" style="width: {{ pasek.pct_rok }}%"></div>
+      <div class="prog-w" style="width: {{ pasek.pct_wykonane }}%"></div>
+      <i class="prog-znacznik" style="left: {{ pasek.pct_prog1 }}%"><span>{{ pasek.prog1|zl0:"bez" }}</span></i>
+      {% if pasek.pct_prog2 %}<i class="prog-znacznik prawy" style="left: {{ pasek.pct_prog2 }}%"><span>{{ pasek.prog2|zl0:"bez" }}</span></i>{% endif %}
+    </div>
+    <div class="vat-wiersz"><span>Dochód dotąd</span><span class="liczba">{{ pasek.wykonane|zl0 }}</span></div>
+    <div class="vat-wiersz"><span>Prognoza na koniec roku</span><span class="liczba">{{ pasek.rok|zl0 }}</span></div>
+    <div class="vat-wiersz"><span>Stawka od następnej złotówki</span><span class="liczba">{{ pasek.stawka_biezaca }}%</span></div>
+    {% if pasek.ponad_prog %}
+    <div class="vat-wiersz vat-suma"><span>Ponad progiem — brakuje kosztów</span><span class="liczba">{{ pasek.brakuje_kosztow|zl0 }}</span></div>
+    <p class="drobny">Tyle dodatkowych kosztów firmowych (netto) zmieściłoby dochód pod progiem {{ pasek.prog1|zl0 }}{% if wspolnie %} na osobę{% endif %}. Sprawdź w „Co jeśli”, czy zakup się opłaca.</p>
+    {% else %}
+    <div class="vat-wiersz vat-suma nadwyzka"><span>Zapas do progu</span><span class="liczba">{{ pasek.zapas_dochodu|zl0 }}</span></div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Dochody</h2><span class="drobny">wykonane · prognoza roku</span></div>
+  {% for o in podatnicy %}
+  <article class="vat-karta">
+    <div class="vat-gora"><h3>{{ o.osoba }}</h3><span class="drobny">{% if o.ma_jdg %}działalność{% endif %}{% if o.ma_jdg and o.zasilek_rok %} · {% endif %}{% if o.zasilek_rok %}zasiłek macierzyński{% endif %}</span></div>
+    <div class="tl">
+      {% if o.ma_jdg %}
+      <div class="tl-w"><span>Przychód firmy</span><span class="liczba">{{ o.przychod_w|zl0 }}</span><span class="liczba drobny">{{ o.przychod_rok|zl0 }}</span></div>
+      <div class="tl-w"><span>Koszty{% if o.koszty_infakt_do %} <span class="drobny">(do {{ o.koszty_infakt_do|date:"m.Y" }} wg inFakt)</span>{% endif %}</span><span class="liczba">−{{ o.koszty_w|zl0 }}</span><span class="liczba drobny">−{{ o.koszty_rok|zl0 }}</span></div>
+      {% if o.koszty_roznica %}<div class="tl-w tl-wciety"><span>inFakt a aplikacja (te same miesiące)</span><span class="liczba">{% if o.koszty_roznica > 0 %}+{% endif %}{{ o.koszty_roznica|zl0 }}</span><span></span></div>{% endif %}
+      {% if o.zus_rok %}<div class="tl-w tl-wciety"><span>w tym ZUS społeczne</span><span class="liczba">{{ o.zus_w|zl0 }}</span><span class="liczba drobny">{{ o.zus_rok|zl0 }}</span></div>{% endif %}
+      <div class="tl-w tl-miedzysuma"><span>Dochód z działalności</span><span class="liczba">{{ o.dochod_jdg_w|zl0 }}</span><span class="liczba drobny">{{ o.dochod_jdg_rok|zl0 }}</span></div>
+      {% endif %}
+      {% if o.zasilek_rok %}
+      <div class="tl-w"><span>Zasiłek (brutto, na skali)</span><span class="liczba">{{ o.zasilek_w|zl0 }}</span><span class="liczba drobny">{{ o.zasilek_rok|zl0 }}</span></div>
+      {% endif %}
+      <div class="tl-w tl-suma"><span>Do opodatkowania</span><span class="liczba">{{ o.dochod_w|zl0 }}</span><span class="liczba drobny">{{ o.dochod_rok|zl0 }}</span></div>
+      <div class="tl-w"><span>Zaliczki PIT (u źródła i własne)</span><span class="liczba">{{ o.zaliczki_w|zl0 }}</span><span class="liczba drobny">{{ o.zaliczki_rok|zl0 }}</span></div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>PIT za {{ rok }} — szacunek</h2><span class="drobny">{% if wspolnie %}rozliczenie wspólne{% else %}rozliczenie osobne{% endif %}</span></div>
+  <div class="vat-karta">
+    <div class="vat-wiersz"><span>Podatek według skali</span><span class="liczba">{{ pit.podatek|zl }}</span></div>
+    {% if pit.ulga %}<div class="vat-wiersz"><span>Ulga na dzieci</span><span class="liczba plus">−{{ pit.ulga|zl }}</span></div>{% endif %}
+    <div class="vat-wiersz"><span>Zaliczki już zapłacone</span><span class="liczba">−{{ pit.zaliczki_wykonane|zl }}</span></div>
+    {% if pit.zaliczki_plan %}<div class="vat-wiersz"><span>Zaliczki jeszcze w planie</span><span class="liczba">−{{ pit.zaliczki_plan|zl }}</span></div>{% endif %}
+    {% if pit.doplata > 0 %}
+    <div class="vat-wiersz vat-suma"><span>Dopłata do 30.04.{{ rok_nastepny }}</span><span class="liczba">{{ pit.doplata|zl }}</span></div>
+    {% else %}
+    <div class="vat-wiersz vat-suma nadwyzka"><span>Zwrot (szacunkowo)</span><span class="liczba">{{ pit.doplata|modul|zl }}</span></div>
+    {% endif %}
+    {% if pit.brak_zaliczek_jdg %}
+    <p class="drobny st-uwaga">W {{ rok }} nie ma zaliczek na PIT z działalności — dopłata pokazuje całość. Jeśli firma płaci zaliczki, dodaj je do planu w kategorii „PIT – zaliczka”.</p>
+    {% endif %}
+    {% if wykup %}
+    <p class="drobny">Wykup leasingu ({{ wykup|zl0 }} netto) nie jest w kosztach — to zakup środka trwałego; jak go rozliczyć (amortyzacja, wykup do firmy czy prywatnie), ustal z księgową.</p>
+    {% endif %}
+  </div>
+</section>
+
+{% if zdrowotna %}
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Składka zdrowotna — rozliczenie roczne</h2><span class="drobny">{{ p.zdrowotna_proc|floatformat:"-2" }}% dochodu z działalności</span></div>
+  {% for z in zdrowotna %}
+  <article class="vat-karta">
+    <div class="vat-gora"><h3>{{ z.osoba }}</h3><span class="drobny">termin {{ z.termin|date:"d.m.Y" }}</span></div>
+    <div class="vat-wiersz"><span>Należna za rok (prognoza)</span><span class="liczba">{{ z.nalezna|zl }}</span></div>
+    <div class="vat-wiersz"><span>Składki miesięczne (wykonane + plan)</span><span class="liczba">−{{ z.skladki|zl }}</span></div>
+    {% if z.roznica > 0 %}
+    <div class="vat-wiersz vat-suma"><span>Dopłata</span><span class="liczba">{{ z.roznica|zl }}</span></div>
+    {% else %}
+    <div class="vat-wiersz vat-suma nadwyzka"><span>Nadpłata</span><span class="liczba">{{ z.roznica|modul|zl }}</span></div>
+    {% endif %}
+    {% if z.roznica > 0 and moze_planowac %}
+    <button type="button" class="przycisk przycisk-drugi przycisk-maly"
+            hx-post="{% url 'podatki_zdrowotna_plan' z.osoba_id rok %}" hx-target="#zdrowotna-wynik-{{ z.osoba_id }}" hx-swap="innerHTML"
+            hx-confirm="Dodać do planu dopłatę {{ z.roznica|zl }} z terminem {{ z.termin|date:'d.m.Y' }}?">Dodaj do planu</button>
+    {% endif %}
+    <div id="zdrowotna-wynik-{{ z.osoba_id }}"></div>
+    <p class="drobny">Bez składki minimalnej — przy niskim dochodzie ZUS i tak pobierze minimum.</p>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% endif %}{# podatnicy #}
+{% endif %}{# p #}
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Płatności podatkowe</h2><span class="drobny">ten i następny miesiąc + zaległe</span></div>
+  <div class="karta">
+  {% for x in platnosci %}
+    <div class="wiersz">
+      <div class="opis">
+        <span class="nazwa">{% if x.rodzaj == 'ZDROWOTNA' %}Zdrowotna{% elif x.rodzaj == 'ZUS' %}ZUS{% elif x.rodzaj == 'VAT' %}VAT{% else %}PIT{% endif %} · {{ x.firma|default:x.osoba }}</span>
+        <span class="drobny">{{ x.okres }} · termin {{ x.termin|date:"d.m.Y" }}</span>
+      </div>
+      <div class="kwota">
+        <strong class="liczba">{{ x.kwota|zl }}</strong>
+        {% if x.status == 'ZAPLACONE' %}<span class="status status-ok">zapłacone</span>
+        {% elif x.termin < dzis %}<span class="status status-zalegly">po terminie</span>
+        {% else %}<span class="status status-otwarty">do zapłaty</span>{% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="pusto">Brak płatności podatkowych w tym okresie.</div>
+  {% endfor %}
+  </div>
+</section>
+
+{% if infakt_konta %}
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Zgodność z inFakt</h2>
+    {% if moze_planowac %}<button type="button" class="przycisk przycisk-tekst" hx-get="{% url 'infakt_koszty' %}" hx-target="#panel">Pojazdy w kosztach</button>{% endif %}</div>
+  <div class="karta">
+    {% for k in infakt_konta %}
+      {% include "budzet/_infakt_wiersz.html" with zlecone=k.czy_zlecone odpytuj=k.czy_zlecone %}
+    {% endfor %}
+  </div>
+
+  {% if kontrola_vat %}
+  <p class="drobny">VAT do zapłaty: aplikacja a JPK z inFakt (zgodne = różnica do 1 zł; JPK „zapłacony” oznacza okres sam).</p>
+  <div class="karta">
+    {% for v in kontrola_vat %}
+    <div class="wiersz">
+      <div class="opis">
+        <span class="nazwa">{{ v.firma }} · {% if v.okres_vat == 'KWARTALNY' %}{{ v.okres|kwartal }}{% else %}{{ v.okres|date:"m.Y" }}{% endif %}</span>
+        <span class="drobny">aplikacja {{ v.vat_aplikacja|zl }} · JPK {% if v.vat_jpk is None %}jeszcze bez kwoty{% else %}{{ v.vat_jpk|zl }}{% endif %}{% if v.termin %} · termin {{ v.termin|date:"d.m.Y" }}{% endif %}</span>
+      </div>
+      <div class="kwota">
+        {% if v.vat_jpk is None %}<span class="tag">czeka na JPK</span>{% elif v.czy_zgodne %}<span class="status status-ok">zgodne</span>{% else %}<span class="tag tag-uwaga">różnica {{ v.roznica|zl }}</span>{% endif %}
+        {% if v.jpk_zaplacone %}<span class="drobny st-ok">zapłacony</span>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if do_uzgodnienia %}
+  <p class="drobny">Koszty do uzgodnienia: wpisane ręcznie albo z planu, których księgowa jeszcze nie ma w inFakt, i odwrotnie.</p>
+  <div class="karta">
+    {% for u in do_uzgodnienia %}
+    <div class="wiersz">
+      <div class="opis">
+        <span class="nazwa">{{ u.opis|default:"(bez opisu)" }}</span>
+        <span class="drobny">{{ u.firma }} · {{ u.data|date:"d.m.Y" }}</span>
+      </div>
+      <div class="kwota">
+        <strong class="liczba">{{ u.netto|zl }}</strong>
+        <span class="tag tag-uwaga">{% if u.powod == 'BEZ_PARY' %}brak w inFakt{% else %}niezaksięgowany{% endif %}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if infakt_pit %}
+  <p class="drobny">Rozliczenie z inFakt (PIT narastająco) — do porównania z szacunkiem powyżej.</p>
+  <div class="karta">
+    {% for x in infakt_pit %}
+    <div class="wiersz">
+      <div class="opis">
+        <span class="nazwa">{{ x.wlasciciel|default:x.firma }} · {{ x.okres }}</span>
+        <span class="drobny">dochód {{ x.dochod_narastajaco|zl0 }} · ZUS {{ x.zus_narastajaco|zl0 }} · zdrowotna {{ x.zdrowotna_narastajaco|zl0 }}</span>
+      </div>
+      <div class="kwota"><strong class="liczba">{{ x.do_zaplaty|zl }}</strong><span class="drobny">do zapłaty</span></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if p and podatnicy %}
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Co jeśli…</h2><span class="drobny">sprawdź wydatek przed zakupem</span></div>
+  <div id="symulacja" class="vat-karta">{% include "budzet/_podatki_symulacja.html" %}</div>
+</section>
+{% endif %}

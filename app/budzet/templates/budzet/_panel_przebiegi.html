@@ -1,0 +1,39 @@
+{% load budzet_tags %}
+{# Panel od dołu: stany liczników (wszystkie pojazdy z licznikiem albo jeden) — pojazdy.py #}
+<div class="panel-tlo" data-zamknij></div>
+<form class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-tytul"
+      hx-post="{% url 'przebiegi_zapisz' %}" hx-target="#zawartosc" hx-disabled-elt="find button[type=submit]">
+  <input type="hidden" name="z_panelu" value="1">
+  <input type="hidden" name="wroc" value="{{ wroc }}">
+  <input type="hidden" name="rok" value="{{ rok }}">
+  {% if obiekt_id %}<input type="hidden" name="obiekt_id" value="{{ obiekt_id }}">{% endif %}
+  <div class="panel-naglowek">
+    <h2 id="panel-tytul">{% if jeden %}Stan licznika{% else %}Przebiegi za {{ miesiac_nazwa }}{% endif %}</h2>
+    <p class="drobny">{% if jeden %}{{ pojazdy.0.nazwa }} · {% endif %}stan z licznika, wystarczy raz w miesiącu{% if not jeden %} · puste pola pomijamy{% endif %}</p>
+  </div>
+  {% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+  {% now "Y-m-d" as dzis_iso %}
+  <div class="pole">
+    <label for="przebieg-data">Data odczytu</label>
+    <input id="przebieg-data" type="date" name="data" value="{{ data }}" max="{{ dzis_iso }}" required>
+  </div>
+
+  {% for p in pojazdy %}
+  <div class="pole">
+    <label for="stan-{{ p.obiekt_id }}">{% if jeden %}Stan licznika{% else %}{{ p.nazwa }}{% endif %}</label>
+    <div class="kwota-wpis kwota-wpis-maly">
+      <input id="stan-{{ p.obiekt_id }}" name="stan_{{ p.obiekt_id }}" inputmode="numeric" autocomplete="off" value="{{ p.wartosc }}"
+             {% if jeden %}autofocus{% endif %} placeholder="{% if p.licznik_stan is not None %}{{ p.licznik_stan|tys }}{% else %}0{% endif %}"
+             data-poprzedni="{{ p.licznik_stan|default_if_none:'' }}" data-jedn="{{ p.jedn }}">
+      <span>{{ p.jedn }}</span>
+    </div>
+    <span class="drobny-12" data-roznica-dla="stan-{{ p.obiekt_id }}">{% if p.licznik_stan is not None %}ostatnio {{ p.licznik_stan|tys }} {{ p.jedn }} ({{ p.licznik_data|date:"d.m.Y" }}){% else %}pierwszy odczyt{% endif %}</span>
+  </div>
+  {% empty %}
+  <div class="pusto">Żaden aktywny pojazd nie ma licznika.</div>
+  {% endfor %}
+
+  {% if pojazdy %}<button type="submit" class="przycisk przycisk-pelny">Zapisz</button>{% endif %}
+  <button type="button" class="przycisk-anuluj" data-zamknij>Anuluj</button>
+</form>

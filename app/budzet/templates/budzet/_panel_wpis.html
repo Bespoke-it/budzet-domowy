@@ -1,0 +1,112 @@
+{% load budzet_tags %}
+{# Panel od dołu: wpis do kartoteki pojazdu z kosztem (nowy wydatek / istniejący / bez) — pojazdy.py #}
+<div class="panel-tlo" data-zamknij></div>
+<form class="panel panel-wpis" role="dialog" aria-modal="true" aria-labelledby="panel-tytul"
+      hx-post="{% url 'wpis_pojazdu_zapisz' p.obiekt_id %}" hx-target="#zawartosc" hx-disabled-elt="find button[type=submit]">
+  <input type="hidden" name="z_panelu" value="1">
+  <input type="hidden" name="rok" value="{{ rok }}">
+  <input type="hidden" name="klucz" value="{{ klucz }}">
+  <div class="panel-naglowek">
+    <h2 id="panel-tytul">Wpis do kartoteki</h2>
+    <p class="drobny">{{ p.nazwa }}</p>
+  </div>
+  {% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+  <fieldset class="pole">
+    <legend class="etykieta-pola">Co zostało zrobione</legend>
+    <div class="pigulki">
+      {% for kod, nazwa in rodzaje_prac %}
+        <label class="pigulka-radio"><input type="checkbox" name="rodzaje" value="{{ kod }}" {% if kod in wybrane %}checked{% endif %}><span>{{ nazwa }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="pole">
+    <label for="wpis-tytul">Tytuł <span class="drobny">(puste — z zaznaczonych)</span></label>
+    <input id="wpis-tytul" name="tytul" maxlength="150" value="{{ tytul }}" autocomplete="off" placeholder="np. Wymiana oleju i filtrów">
+  </div>
+
+  {% now "Y-m-d" as dzis_iso %}
+  <div class="dwie-kolumny">
+    <div class="pole"><label for="wpis-data">Data</label><input id="wpis-data" type="date" name="data" value="{{ data }}" max="{{ dzis_iso }}" required></div>
+    {% if p.licznik != 'BRAK' %}
+    <div class="pole"><label for="wpis-licznik">Licznik ({{ p.jedn }})</label><input id="wpis-licznik" name="licznik" inputmode="numeric" autocomplete="off" value="{{ licznik }}" placeholder="opcjonalnie"></div>
+    {% endif %}
+  </div>
+
+  {% if olej %}
+  <label class="przelacznik-firmowe tylko-olej">
+    <input type="checkbox" name="termin_id" value="{{ olej.termin_id }}" {% if przesun_olej %}checked{% endif %}>
+    <span>Przesuń termin wymiany oleju ({{ olej.cykl }}) — od tej daty{% if p.licznik != 'BRAK' %} i licznika{% endif %}</span>
+  </label>
+  {% endif %}
+
+  <fieldset class="pole">
+    <legend class="etykieta-pola">Koszt</legend>
+    <div class="przelacznik przelacznik-maly">
+      {% for kod, nazwa in tryby %}
+        <label><input type="radio" name="koszt_tryb" value="{{ kod }}" {% if kod == tryb %}checked{% endif %}><span>{{ nazwa }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="tryb-nowy ramka">
+    <div class="pole">
+      <label for="wpis-kwota">Kwota brutto z dokumentu</label>
+      <div class="kwota-wpis kwota-wpis-panel">
+        <input id="wpis-kwota" name="kwota" inputmode="decimal" value="{{ kwota }}" placeholder="0,00" autocomplete="off">
+        <span>zł</span>
+      </div>
+      {% if p.firmowy %}<span class="drobny-12">wydatek firmowy {{ p.firma }} · odliczenie VAT {{ p.vat_odliczenie_proc }}% jak przy pojeździe</span>{% endif %}
+    </div>
+    <div class="pole">
+        <label for="wpis-kat">Kategoria</label>
+        <select id="wpis-kat" name="kategoria_id">
+          {% for k in kategorie %}<option value="{{ k.kategoria_id }}" {% if k.kategoria_id == kategoria_id %}selected{% endif %}>{{ k.nazwa }}</option>{% endfor %}
+        </select>
+    </div>
+    <div class="pole">
+        <label for="wpis-zrodlo">Płatność</label>
+        <select id="wpis-zrodlo" name="zrodlo_id">
+          {% for z in zrodla %}<option value="{{ z.zrodlo_id }}" {% if z.zrodlo_id == zrodlo_id %}selected{% endif %}>{{ z.osoba }} · {{ z.nazwa }}</option>{% endfor %}
+        </select>
+    </div>
+  </div>
+
+  <div class="tryb-istn">
+    {% if wydatki %}
+    <div class="karta wybor-wydatku" role="radiogroup" aria-label="Wydatek tego pojazdu bez wpisu">
+      {% for o in wydatki %}
+      <label class="wiersz">
+        <input type="radio" name="operacja_id" value="{{ o.operacja_id }}" {% if o.operacja_id == operacja_id %}checked{% endif %}>
+        <span class="opis"><span>{{ o.kategoria }}{% if o.z_infakt %} <span class="tag tag-infakt">inFakt</span>{% endif %}</span><span class="drobny-12">{{ o.data_operacji|date:"d.m.Y" }} · {{ o.osoba }}{% if o.opis %} · {{ o.opis|truncatechars:40 }}{% endif %}</span></span>
+        <strong class="liczba">{{ o.kwota_brutto|zl }}</strong>
+      </label>
+      {% endfor %}
+    </div>
+    <span class="drobny-12">wydatki z tym pojazdem z ostatnich 120 dni, jeszcze bez wpisu</span>
+    {% else %}
+    <div class="karta"><div class="pusto">Brak wydatków tego pojazdu bez wpisu z ostatnich 120 dni. Wybierz „Nowy wydatek” albo „Bez kosztu”.</div></div>
+    {% endif %}
+  </div>
+
+  <div class="tryb-brak pole">
+    <label for="wpis-koszt">Koszt informacyjnie <span class="drobny">(opcjonalnie, poza budżetem)</span></label>
+    <input id="wpis-koszt" name="koszt" inputmode="decimal" value="{{ koszt }}" autocomplete="off" placeholder="np. wymiana sprzed startu budżetu">
+  </div>
+
+  <details class="wiecej"{% if wykonal or opis %} open{% endif %}>
+    <summary>Kto i szczegóły</summary>
+    <div class="pole">
+      <label for="wpis-wykonal">Wykonał</label>
+      <input id="wpis-wykonal" name="wykonal" maxlength="150" value="{{ wykonal }}" autocomplete="off" placeholder="np. Serwis Fiat Auto-Park, sam">
+    </div>
+    <div class="pole">
+      <label for="wpis-opis">Opis</label>
+      <textarea id="wpis-opis" name="opis" maxlength="1000" rows="3" placeholder="np. olej Castrol 5W30 4,5 l, filtr oleju, filtr kabinowy">{{ opis }}</textarea>
+    </div>
+  </details>
+
+  <button type="submit" class="przycisk przycisk-pelny">Dodaj wpis</button>
+  <button type="button" class="przycisk-anuluj" data-zamknij>Anuluj</button>
+</form>

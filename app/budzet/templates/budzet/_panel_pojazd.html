@@ -1,0 +1,113 @@
+{% load budzet_tags %}
+{# Panel od dołu: nowy pojazd / zmiana danych (ADMIN) — pojazdy.py. Pola zależne od rodzaju i firmy: CSS :has() #}
+<div class="panel-tlo" data-zamknij></div>
+<form class="panel panel-pojazd" role="dialog" aria-modal="true" aria-labelledby="panel-tytul"
+      hx-post="{% url 'pojazd_zapisz' %}" hx-target="#zawartosc" hx-disabled-elt="find button[type=submit]">
+  <input type="hidden" name="z_panelu" value="1">
+  <input type="hidden" name="wroc" value="{{ wroc }}">
+  <input type="hidden" name="rok" value="{{ rok }}">
+  {% if p %}<input type="hidden" name="obiekt_id" value="{{ p.obiekt_id }}">{% endif %}
+  <div class="panel-naglowek">
+    <h2 id="panel-tytul">{% if p %}Dane pojazdu{% else %}Nowy pojazd lub maszyna{% endif %}</h2>
+    <p class="drobny">{% if p %}{{ p.nazwa }}{% else %}terminy OC i badania wpisz od razu — potem liczą się same{% endif %}</p>
+  </div>
+  {% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+  <fieldset class="pole">
+    <legend class="etykieta-pola">Rodzaj</legend>
+    <div class="pigulki">
+      {% for kod, opis in rodzaje %}
+        <label class="pigulka-radio"><input type="radio" name="rodzaj_pojazdu" value="{{ kod }}" {% if kod == rodzaj %}checked{% endif %}><span>{{ opis }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="pole">
+    <label for="poj-nazwa">Nazwa</label>
+    <input id="poj-nazwa" name="nazwa" maxlength="100" value="{{ nazwa }}" required autocomplete="off"{% if not p %} autofocus{% endif %}
+           placeholder="np. Fiat Doblo Cargo, Agregat">
+  </div>
+
+  <fieldset class="pole tylko-maszyna">
+    <legend class="etykieta-pola">Licznik maszyny</legend>
+    <div class="pigulki">
+      <label class="pigulka-radio"><input type="radio" name="licznik" value="MTH" {% if licznik != 'BRAK' %}checked{% endif %}><span>Motogodziny</span></label>
+      <label class="pigulka-radio"><input type="radio" name="licznik" value="BRAK" {% if licznik == 'BRAK' %}checked{% endif %}><span>Bez licznika</span></label>
+    </div>
+  </fieldset>
+
+  <div class="pole tylko-pojazd">
+    <label for="poj-rej">Numer rejestracyjny <span class="drobny">(łączy koszty z inFakt)</span></label>
+    <input id="poj-rej" name="nr_rejestracyjny" maxlength="20" value="{{ rejestracja }}" autocomplete="off" autocapitalize="characters" placeholder="np. XYZ1234A">
+  </div>
+
+  <fieldset class="pole">
+    <legend class="etykieta-pola">Czyj</legend>
+    <div class="pigulki">
+      <label class="pigulka-radio"><input type="radio" name="firma_id" value="" {% if not firma_id %}checked{% endif %}><span>Prywatny</span></label>
+      {% for f in firmy %}
+        <label class="pigulka-radio"><input type="radio" name="firma_id" value="{{ f.firma_id }}" {% if f.firma_id == firma_id %}checked{% endif %}><span>{{ f.nazwa }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset class="pole tylko-firma">
+    <legend class="etykieta-pola">Odliczenie VAT</legend>
+    <div class="przelacznik przelacznik-maly">
+      <label><input type="radio" name="vat_odliczenie_proc" value="50" {% if odliczenie != 100 %}checked{% endif %}><span>50% (też prywatnie)</span></label>
+      <label><input type="radio" name="vat_odliczenie_proc" value="100" {% if odliczenie == 100 %}checked{% endif %}><span>100%</span></label>
+    </div>
+    <span class="drobny-12">paliwo i koszty pokazujemy z odliczonym VAT — tak jak w budżecie</span>
+  </fieldset>
+
+  <div class="pole tylko-licznik">
+    <label for="poj-stan">Stan licznika dziś <span class="drobny">(opcjonalnie)</span></label>
+    <div class="kwota-wpis kwota-wpis-maly">
+      <input id="poj-stan" name="licznik_stan" inputmode="numeric" autocomplete="off" value="{{ licznik_stan }}"
+             placeholder="{% if licznik_teraz is not None %}{{ licznik_teraz|tys }}{% else %}0{% endif %}">
+      <span><span class="tylko-pojazd">km</span><span class="tylko-maszyna">mth</span></span>
+    </div>
+    {% if licznik_teraz is not None %}<span class="drobny-12">ostatni odczyt {{ licznik_teraz|tys }} — nowy dopisze się z dzisiejszą datą</span>{% endif %}
+  </div>
+
+  <div class="dwie-kolumny tylko-pojazd">
+    <div class="pole"><label for="poj-oc">OC ważne do</label><input id="poj-oc" type="date" name="oc_do" value="{{ oc_do }}"></div>
+    <div class="pole"><label for="poj-badanie">Badanie ważne do</label><input id="poj-badanie" type="date" name="badanie_do" value="{{ badanie_do }}"></div>
+  </div>
+  <p class="drobny-12 tylko-pojazd panel-uwaga">Po „Zrobione” następny termin OC i badania to zawsze rok od dnia wykonania.</p>
+
+  <fieldset class="pole ramka">
+    <legend class="etykieta-pola">Wymiana oleju <span class="drobny">(opcjonalnie)</span></legend>
+    <div class="dwie-kolumny">
+      <div class="pole tylko-licznik">
+        <label for="poj-olej-co">Co ile <span class="tylko-pojazd">km</span><span class="tylko-maszyna">mth</span></label>
+        <input id="poj-olej-co" name="olej_co_licznik" inputmode="numeric" autocomplete="off" value="{{ olej_co_licznik }}" placeholder="np. 15 000">
+      </div>
+      <div class="pole">
+        <label for="poj-olej-mies">albo co ile miesięcy</label>
+        <input id="poj-olej-mies" name="olej_co_miesiecy" inputmode="numeric" autocomplete="off" value="{{ olej_co_miesiecy }}" placeholder="np. 12">
+      </div>
+    </div>
+    <div class="dwie-kolumny">
+      <div class="pole tylko-licznik">
+        <label for="poj-olej-ost">Ostatnio przy</label>
+        <input id="poj-olej-ost" name="olej_ostatnio_licznik" inputmode="numeric" autocomplete="off" value="{{ olej_ostatnio_licznik }}" placeholder="stan licznika">
+      </div>
+      <div class="pole">
+        <label for="poj-olej-data">Ostatnio dnia</label>
+        <input id="poj-olej-data" type="date" name="olej_ostatnio_data" value="{{ olej_ostatnio_data }}">
+      </div>
+    </div>
+    <span class="drobny-12">następna = ostatnia + cykl (co nastąpi wcześniej); bez ostatniej — od dziś</span>
+  </fieldset>
+
+  {% if p %}
+  <label class="przelacznik-firmowe">
+    <input type="checkbox" name="aktywny" value="1" {% if aktywny %}checked{% endif %}>
+    <span>Aktywny — odznacz po sprzedaży (koszty i kartoteka zostają)</span>
+  </label>
+  {% endif %}
+
+  <button type="submit" class="przycisk przycisk-pelny">{% if p %}Zapisz zmiany{% else %}Dodaj{% endif %}</button>
+  <button type="button" class="przycisk-anuluj" data-zamknij>Anuluj</button>
+</form>

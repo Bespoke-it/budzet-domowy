@@ -1,0 +1,66 @@
+{% load budzet_tags %}
+{# Panel od dołu: zmiana kwoty terminu (Stałe, Raty) i oznaczenie jako zapłacone/otrzymane #}
+<div class="panel-tlo" data-zamknij></div>
+<form class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-tytul"
+      hx-post="{% url 'termin_oplac' t.harmonogram_id %}" hx-target="#zawartosc" hx-disabled-elt="find button[type=submit]">
+  <input type="hidden" name="klucz" value="{{ klucz }}">
+  <input type="hidden" name="m" value="{{ m }}">
+  <input type="hidden" name="z_panelu" value="1">
+  <div class="panel-naglowek">
+    <h2 id="panel-tytul">{% if t.czy_szacunkowa %}Wpisz kwotę{% else %}Zmień kwotę{% endif %}</h2>
+    <p class="drobny">{{ t.nazwa }}{% if meta %} · {{ meta }}{% endif %} · {% if t.nr_raty %}rata {{ t.nr_raty }}{% if t.liczba_rat %} z {{ t.liczba_rat }}{% endif %} · {% endif %}termin {{ t.termin|date:"d.m" }} · plan {{ t.kwota_brutto|zl }}{% if t.czy_szacunkowa %} (szacunkowo){% endif %}</p>
+  </div>
+  {% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+  <div class="pole">
+    <label for="kwota-panel">{% if t.czy_firmowe %}Kwota netto{% else %}Kwota brutto{% endif %}</label>
+    <div class="kwota-wpis kwota-wpis-panel">
+      <input id="kwota-panel" name="kwota" inputmode="decimal" value="{{ kwota_tekst }}" required autocomplete="off"
+             {% if t.czy_firmowe %}data-stawka="{{ t.stawka_vat }}"{% endif %}>
+      <span>zł</span>
+    </div>
+    {% if t.czy_firmowe %}
+    <div class="panel-vat" data-vat-dla="kwota-panel">
+      <div><span>VAT {{ t.stawka_vat }}%</span><span class="liczba" data-vat></span></div>
+      <div class="mocne"><span>Brutto</span><span class="liczba" data-brutto></span></div>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if moze_na_stale %}
+  <div>
+    <div class="przelacznik" role="radiogroup" aria-label="Zakres zmiany">
+      <label><input type="radio" name="na_stale" value="0" {% if not na_stale %}checked{% endif %}><span>Tylko {{ miesiac_nazwa }}</span></label>
+      <label><input type="radio" name="na_stale" value="1" {% if na_stale %}checked{% endif %}><span>Od teraz na stałe</span></label>
+    </div>
+    <p class="drobny zakres-opis"><span data-dla="0">Zmiana tylko w tym miesiącu; plan zostaje bez zmian.</span><span data-dla="1">Nowa kwota zapisze się w planie i pojawi w kolejnych miesiącach.</span></p>
+  </div>
+  {% endif %}
+
+  <div class="dwie-kolumny">
+    <div class="pole">
+      <label for="data-panel">Data</label>
+      <input id="data-panel" type="date" name="data" value="{{ data|date:'Y-m-d' }}">
+    </div>
+    {% if t.rodzaj == 'WYDATEK' %}
+    <div class="pole">
+      <label for="zrodlo-panel">Czym</label>
+      <select id="zrodlo-panel" name="zrodlo_id">
+        {% for z in zrodla %}<option value="{{ z.zrodlo_id }}" {% if z.zrodlo_id == wybrane %}selected{% endif %}>{{ z.nazwa }}</option>{% endfor %}
+      </select>
+    </div>
+    {% else %}
+    <div class="pole">
+      <label for="konto-panel">Na konto</label>
+      <select id="konto-panel" name="konto_id">
+        {% for k in konta %}<option value="{{ k.konto_id }}" {% if k.konto_id == wybrane %}selected{% endif %}>{{ k.nazwa }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+  </div>
+
+  <button type="submit" class="przycisk przycisk-zielony przycisk-pelny">Zapisz i oznacz jako {% if t.rodzaj == 'PRZYCHOD' %}otrzymane{% else %}zapłacone{% endif %}</button>
+  <button type="button" class="przycisk przycisk-drugi przycisk-pelny"
+          hx-post="{% url 'termin_pomin' t.harmonogram_id %}" hx-vals='{"m": "{{ m }}", "pomin": "1"}' hx-target="#zawartosc">Pomiń w tym miesiącu</button>
+  <button type="button" class="przycisk-anuluj" data-zamknij>Anuluj</button>
+</form>

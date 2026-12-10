@@ -1,0 +1,69 @@
+{% load budzet_tags %}
+{# Panel od dołu: spłata raty / leasingu / kredytu przed terminem (splata.py) #}
+<div class="panel-tlo" data-zamknij></div>
+<form class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-tytul"
+      hx-post="{% url 'splata_zapisz' u.zobowiazanie_id %}" hx-target="#zawartosc" hx-disabled-elt="find button[type=submit]">
+  <input type="hidden" name="klucz" value="{{ klucz }}">
+  <input type="hidden" name="m" value="{{ m }}">
+  <input type="hidden" name="z_panelu" value="1">
+  <div class="panel-naglowek">
+    <h2 id="panel-tytul">Spłać przed terminem</h2>
+    <p class="drobny">{{ u.nazwa }}{% if u.firma %} · {{ u.firma }}{% endif %} · {{ u.pozostalo_rat|zostalo_rat }} · do spłaty {{ u.do_splaty|zl }}{% if u.wykup_netto %} (w tym wykup {{ u.wykup_brutto|zl }} do {{ u.wykup_data|date:"d.m.Y" }}){% endif %}</p>
+  </div>
+  {% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+  <div class="przelacznik" role="radiogroup" aria-label="Zakres spłaty">
+    <label><input type="radio" name="calosc" value="1" {% if calosc %}checked{% endif %}><span>Cała umowa</span></label>
+    <label><input type="radio" name="calosc" value="0" {% if not calosc %}checked{% endif %}><span>Nadpłata</span></label>
+  </div>
+  <p class="panel-uwaga">
+    {% if u.czy_firmowe %}Kwota netto. {% endif %}
+    <span class="tylko-calosc">Wszystkie niezapłacone terminy zamyka jedna płatność{% if u.wykup_netto %}, razem z wykupem{% endif %}. Koszt trafia do budżetu w miesiącu zapłaty.</span>
+    <span class="tylko-czesc">Najbliższy termin zostaje zapłacony tą kwotą, a pozostałe raty dostają nowy harmonogram.</span>
+  </p>
+
+  <div class="pole">
+    <label for="kwota-panel">{% if u.czy_firmowe %}Zapłacona kwota netto{% else %}Zapłacona kwota brutto{% endif %}</label>
+    <div class="kwota-wpis kwota-wpis-panel">
+      <input id="kwota-panel" name="kwota" inputmode="decimal" value="{{ kwota_tekst }}" required autocomplete="off"
+             {% if u.czy_firmowe %}data-stawka="{{ u.stawka_vat }}"{% endif %}>
+      <span>zł</span>
+    </div>
+    {% if u.czy_firmowe %}
+    <div class="panel-vat" data-vat-dla="kwota-panel">
+      <div><span>VAT {{ u.stawka_vat }}%</span><span class="liczba" data-vat></span></div>
+      <div class="mocne"><span>Brutto</span><span class="liczba" data-brutto></span></div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="tylko-czesc">
+    <div class="dwie-kolumny">
+      <div class="pole">
+        <label for="pozostalo-panel">Rat po tej płatności{% if u.wykup_netto %} (z wykupem){% endif %}</label>
+        <input id="pozostalo-panel" name="pozostalo_rat" inputmode="numeric" value="{{ pozostalo_rat }}" placeholder="np. 12">
+      </div>
+      <div class="pole">
+        <label for="nowa-rata-panel">Nowa rata {% if u.czy_firmowe %}netto{% else %}brutto{% endif %}</label>
+        <input id="nowa-rata-panel" name="nowa_rata" inputmode="decimal" value="{{ nowa_rata }}" placeholder="{{ rata_netto_lub_brutto|zl:'bez' }}">
+      </div>
+    </div>
+    <p class="panel-uwaga">Nowa rata puste = rata bez zmian. Wykup leasingu zostaje ostatnią ratą.</p>
+  </div>
+
+  <div class="dwie-kolumny">
+    <div class="pole">
+      <label for="data-panel">Data spłaty</label>
+      <input id="data-panel" type="date" name="data" value="{{ data|date:'Y-m-d' }}" max="{% now 'Y-m-d' %}">
+    </div>
+    <div class="pole">
+      <label for="zrodlo-panel">Czym</label>
+      <select id="zrodlo-panel" name="zrodlo_id">
+        {% for z in zrodla %}<option value="{{ z.zrodlo_id }}" {% if z.zrodlo_id == wybrane %}selected{% endif %}>{{ z.nazwa }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <button type="submit" class="przycisk przycisk-zielony przycisk-pelny">Zapisz spłatę</button>
+  <button type="button" class="przycisk-anuluj" data-zamknij>Anuluj</button>
+</form>

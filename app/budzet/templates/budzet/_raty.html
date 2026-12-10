@@ -1,0 +1,88 @@
+{% load budzet_tags %}
+<div class="sekcja">
+{% include "budzet/_miesiac.html" %}
+{% if komunikat %}<div class="komunikat komunikat-ok" role="status">{{ komunikat }}</div>{% endif %}
+{% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+</div>
+
+<div class="podsumowanie">
+  <div class="podsumowanie-gora">
+    <span class="podsumowanie-tytul">Zapłacone {{ p.zaplaconych }} z {{ p.rat }} rat</span>
+    <span class="drobny liczba">{{ p.na_miesiac|zl }} / mies.</span>
+  </div>
+  <div class="pasek"><div style="width: {{ p.pct }}%"></div></div>
+  <div class="podsumowanie-kwoty">
+    <span><span class="drobny">Zostało w tym miesiącu</span><strong class="liczba">{{ p.zostalo|zl }}</strong></span>
+    <span class="prawa"><span class="drobny">Zostało do spłaty łącznie</span><strong class="liczba">{{ p.do_splaty|zl }}</strong></span>
+  </div>
+</div>
+
+{% for g in grupy %}
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>{{ g.nazwa }}</h2><span class="drobny liczba">{{ g.suma|zl }} / mies.</span></div>
+  {% for r in g.pozycje %}{% with t=r.t %}
+  <article class="rata" id="termin-{{ t.harmonogram_id }}">
+    <div class="rata-gora">
+      <div class="opis">
+        <h3>{{ r.nazwa }}{% if r.firma %} · {{ r.firma }}{% endif %}</h3>
+        <span class="meta">
+          {% if t.czy_wykup %}<span class="tag tag-uwaga">wykup</span><span>ostatnia rata {{ t.nr_raty }} z {{ r.liczba_rat }}</span>
+          {% else %}<span>rata {{ t.nr_raty }} z {{ r.liczba_rat }} · {{ r.pozostalo_rat|zostalo_rat }}</span>{% endif %}
+          {% if t.zbiorcza %}<span class="tag">spłata przed terminem</span>{% endif %}
+          <span class="{{ t.stan_klasa }}">{{ t.stan_tekst }}</span>
+        </span>
+        {% if t.zbiorcza %}<span class="drobny">Spłacono {{ t.data_zaplaty|date:"d.m.Y" }} jedną płatnością {{ t.kwota_splaty|zl }} — obejmuje wszystkie pozostałe raty.</span>{% endif %}
+      </div>
+      {% include "budzet/_olowek.html" %}
+    </div>
+    {% if r.firmowe %}
+    <div class="rata-vat">
+      <div><span>netto</span><span class="liczba">{{ r.firmowe.netto|zl }}</span></div>
+      <div><span>VAT {{ r.firmowe.stawka }}%</span><span class="liczba">{{ r.firmowe.vat|zl }}</span></div>
+      {% if r.firmowe.odliczenie %}<div class="st-ok"><span>odliczasz {{ r.firmowe.odliczenie }}% VAT</span><span class="liczba">{{ r.firmowe.vat_odliczony|zl }}</span></div>{% endif %}
+    </div>
+    {% endif %}
+    <div class="rata-dol">
+      <div class="rata-postep">
+        <div class="pasek pasek-jasny pasek-cienki"><div style="width: {{ r.pct }}%"></div></div>
+        <span class="drobny">zostało {{ r.do_splaty|zl }}{% if r.wykup_netto and not t.czy_wykup and r.do_splaty %} · w tym wykup {{ r.wykup_brutto|zl }} ({{ r.wykup_data|date:"d.m.Y" }}){% endif %}</span>
+      </div>
+      {% if t.zbiorcza %}
+      <button type="button" class="kwota-btn zaplacone" aria-pressed="true"
+              hx-post="{% url 'termin_cofnij' t.harmonogram_id %}" hx-vals='{"m": "{{ m }}"}' hx-target="#zawartosc"
+              hx-confirm="Cofnąć spłatę przed terminem: {{ r.nazwa }}? Wszystkie jej raty wrócą do „do zapłaty”, a operacja zostanie anulowana."
+              aria-label="Cofnij spłatę przed terminem: {{ r.nazwa }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>{{ t.kwota_splaty|zl }}</button>
+      {% else %}{% include "budzet/_kwota_przycisk.html" %}{% endif %}
+    </div>
+    {% if osoba.rola == 'EDYCJA' or osoba.rola == 'ADMIN' %}{% if r.do_splaty %}
+    <button type="button" class="przycisk przycisk-obrys przycisk-maly splac-przed" hx-get="{% url 'splata_formularz' r.zobowiazanie_id %}?m={{ m }}" hx-target="#panel">Spłać przed terminem</button>
+    {% endif %}{% endif %}
+  </article>
+  {% endwith %}{% endfor %}
+</section>
+{% endfor %}
+
+{% if bez_terminu %}
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Bez raty w tym miesiącu</h2></div>
+  <div class="karta">
+  {% for r in bez_terminu %}
+    <div class="pozycja">
+      <div class="opis">
+        <span class="nazwa">{{ r.nazwa }}{% if r.firma %} · {{ r.firma }}{% endif %}</span>
+        <span class="meta"><span>{{ r.pozostalo_rat|zostalo_rat }}{% if r.nastepny_termin %} · następna {{ r.nastepny_termin|date:"d.m.Y" }}{% endif %}</span>{% if r.wykup_netto %}<span class="tag tag-uwaga">wykup {{ r.wykup_data|date:"d.m.Y" }}</span>{% endif %}</span>
+        <span class="drobny">zostało {{ r.do_splaty|zl }}</span>
+      </div>
+      <strong class="liczba">{{ r.rata_brutto|zl }}</strong>
+      {% if osoba.rola == 'EDYCJA' or osoba.rola == 'ADMIN' %}{% if r.do_splaty %}
+      <button type="button" class="przycisk przycisk-obrys przycisk-maly" hx-get="{% url 'splata_formularz' r.zobowiazanie_id %}?m={{ m }}" hx-target="#panel">Spłać</button>
+      {% endif %}{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if not grupy and not bez_terminu %}
+<div class="karta"><div class="pusto">Brak rat, leasingów i kredytów.</div></div>
+{% endif %}

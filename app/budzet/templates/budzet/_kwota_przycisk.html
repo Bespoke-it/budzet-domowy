@@ -1,0 +1,23 @@
+{# Przycisk kwoty terminu (Stałe, Raty): klik = zapłacone/otrzymane; zapłacone = zielony z ptaszkiem (klik cofa). Zmienne: t, m #}
+{% load budzet_tags %}
+{% if t.status == 'DO_ZAPLATY' %}
+  {% if t.czy_szacunkowa %}
+  <button type="button" class="kwota-btn szacunkowa{% if t.po_terminie %} po-terminie{% endif %}"
+          hx-get="{% url 'termin_edycja' t.harmonogram_id %}?m={{ m }}" hx-target="#panel"
+          aria-label="Wpisz kwotę: {{ t.nazwa }} (w planie szacunkowo {{ t.kwota_brutto|zl }})">{{ t.kwota_brutto|zl }}</button>
+  {% else %}
+  <button type="button" class="kwota-btn{% if t.po_terminie %} po-terminie{% endif %}"
+          hx-post="{% url 'termin_oplac' t.harmonogram_id %}" hx-vals='{"klucz": "{{ t.klucz }}", "m": "{{ m }}"}'
+          hx-target="#zawartosc" hx-disabled-elt="this"
+          aria-label="Oznacz jako {% if t.rodzaj == 'PRZYCHOD' %}otrzymane{% else %}zapłacone{% endif %}: {{ t.nazwa }} {{ t.kwota_brutto|zl }}">{{ t.kwota_brutto|zl }}</button>
+  {% endif %}
+{% elif t.status == 'ZAPLACONA' %}
+  <button type="button" class="kwota-btn zaplacone" aria-pressed="true"
+          hx-post="{% url 'termin_cofnij' t.harmonogram_id %}" hx-vals='{"m": "{{ m }}"}' hx-target="#zawartosc"
+          hx-confirm="Cofnąć: {{ t.nazwa }}? Operacja zostanie anulowana."
+          aria-label="Cofnij oznaczenie: {{ t.nazwa }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>{{ t.kwota_brutto|zl }}</button>
+{% else %}
+  <button type="button" class="kwota-btn pominiete"
+          hx-post="{% url 'termin_pomin' t.harmonogram_id %}" hx-vals='{"m": "{{ m }}", "pomin": "0"}' hx-target="#zawartosc"
+          aria-label="Przywróć: {{ t.nazwa }} (pominięte w tym miesiącu)">{{ t.kwota_brutto|zl }}</button>
+{% endif %}

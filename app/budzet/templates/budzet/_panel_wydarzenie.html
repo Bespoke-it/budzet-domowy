@@ -1,0 +1,44 @@
+{# Panel od dołu: nowe wydarzenie / zmiana wydarzenia (wydarzenia.py) #}
+<div class="panel-tlo" data-zamknij></div>
+<form class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-tytul"
+      hx-post="{% url 'wydarzenie_zapisz' %}" hx-target="{% if z_dodaj %}#panel{% else %}#wydarzenia{% endif %}" hx-disabled-elt="find button[type=submit]">
+  <input type="hidden" name="z_panelu" value="1">
+  {% if z_dodaj %}<input type="hidden" name="z" value="dodaj">{% endif %}
+  {% if w %}<input type="hidden" name="wydarzenie_id" value="{{ w.wydarzenie_id }}">{% endif %}
+  <div class="panel-naglowek">
+    <h2 id="panel-tytul">{% if w %}Wydarzenie{% else %}Nowe wydarzenie{% endif %}</h2>
+    {% if z_dodaj %}<p class="drobny">Po zapisie wrócisz do Dodaj z tym wydarzeniem — wpisane pola zostają.</p>{% endif %}
+    {% if w %}<p class="drobny">{% if w.liczba_operacji %}{{ w.liczba_operacji }} op. przypisanych{% else %}bez przypisanych operacji{% endif %}</p>{% endif %}
+  </div>
+  {% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+  <div class="pole">
+    <label for="wyd-nazwa">Nazwa</label>
+    <input id="wyd-nazwa" name="nazwa" maxlength="100" value="{{ nazwa }}" required autocomplete="off"{% if not w %} autofocus{% endif %}
+           placeholder="np. Wakacje – Chorwacja">
+  </div>
+
+  <fieldset class="pole">
+    <legend class="etykieta-pola">Rodzaj</legend>
+    <div class="pigulki">
+      {% for kod, opis in typy %}
+        <label class="pigulka-radio"><input type="radio" name="typ" value="{{ kod }}" {% if kod == typ %}checked{% endif %}><span>{{ opis }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="dwie-kolumny">
+    <div class="pole"><label for="wyd-od">Od</label><input id="wyd-od" type="date" name="data_od" value="{{ data_od }}" required></div>
+    <div class="pole"><label for="wyd-do">Do</label><input id="wyd-do" type="date" name="data_do" value="{{ data_do }}" required></div>
+  </div>
+
+  {% if w %}
+  <label class="przelacznik-firmowe">
+    <input type="checkbox" name="aktywne" value="1" {% if aktywne %}checked{% endif %}>
+    <span>Aktywne — widoczne w Dodaj</span>
+  </label>
+  {% endif %}
+
+  <button type="submit" class="przycisk przycisk-pelny">{% if w %}Zapisz zmiany{% else %}Dodaj wydarzenie{% endif %}</button>
+  <button type="button" class="przycisk-anuluj" data-zamknij>Anuluj</button>
+</form>

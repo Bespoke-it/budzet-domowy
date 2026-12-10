@@ -1,0 +1,19 @@
+{% load budzet_tags %}
+{# Wiersz kosztu z inFakt z wyborem pojazdu (zapis: infakt_ekran.pojazd → app.usp_UstawPojazdOperacji) #}
+<div class="wiersz" id="koszt-{{ c.operacja_id }}">
+  <div class="opis">
+    <span class="nazwa">{{ c.opis|default:c.nr_dokumentu|default:"(bez opisu)" }}</span>
+    <span class="drobny">{{ c.firma }} · {{ c.data|date:"d.m.Y" }}{% if c.nr_dokumentu %} · {{ c.nr_dokumentu }}{% endif %}
+      · VAT {{ c.vat|zl }}{% if c.stawka_vat is None %} (kilka stawek){% endif %} · odliczony {{ c.vat_odliczony|zl }}{% if c.vat_odliczenie_proc is not None %} ({{ c.vat_odliczenie_proc }}%){% endif %}</span>
+    {% if c.pojazd_infakt %}<span class="drobny {% if c.pojazd_nieznany %}st-uwaga{% endif %}">w inFakt: {{ c.pojazd_infakt }}{% if c.pojazd_nieznany %} — nieznany numer{% endif %}</span>{% endif %}
+    {% if blad %}<span class="drobny st-blad" role="alert">{{ blad }}</span>{% elif zapisano %}<span class="drobny st-ok" role="status">Zapisano</span>{% endif %}
+  </div>
+  <div class="kwota">
+    <strong class="liczba">{{ c.brutto|zl }}</strong>
+    <select id="poj-{{ c.operacja_id }}" name="obiekt_id" aria-label="Pojazd" hx-post="{% url 'infakt_pojazd' c.operacja_id %}" hx-trigger="change"
+            hx-target="#koszt-{{ c.operacja_id }}" hx-swap="outerHTML">
+      <option value="">— bez pojazdu (100%) —</option>
+      {% for p in pojazdy %}<option value="{{ p.obiekt_id }}" {% if p.obiekt_id == c.obiekt_id %}selected{% endif %}>{{ p.nazwa }} ({{ p.vat_odliczenie_proc|default_if_none:"100" }}%)</option>{% endfor %}
+    </select>
+  </div>
+</div>

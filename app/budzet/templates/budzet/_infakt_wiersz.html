@@ -1,0 +1,18 @@
+{% load budzet_tags %}
+{# Wiersz firmy w „Zgodność z inFakt” (infakt_ekran.py). Po „Pobierz teraz” odświeża się co 4 s, aż zadanie skończy. #}
+<div class="wiersz" id="infakt-{{ k.firma_id }}"
+     {% if odpytuj %}hx-get="{% url 'infakt_wiersz' k.firma_id %}?po=1" hx-trigger="every 4s" hx-swap="outerHTML"{% endif %}>
+  <div class="opis">
+    <span class="nazwa">{{ k.firma }}</span>
+    <span class="drobny">{% if k.aktywne %}import od {{ k.od_daty|date:"d.m.Y" }}{% else %}import wyłączony{% endif %}{% if k.ostatni_import %} · ostatni {{ k.ostatni_import|date:"d.m.Y H:i" }}{% endif %}</span>
+    {% if zlecone and not czeka_za_dlugo %}<span class="drobny st-uwaga" role="status">Pobieram z inFakt… (zlecono {{ k.zlecono|date:"H:i" }}; zadanie sprawdza zlecenia co 30 s)</span>{% endif %}
+    {% if czeka_za_dlugo %}<span class="drobny st-blad" role="status">Zlecenie czeka od {{ k.zlecono|date:"H:i" }} — zadanie nie odpowiada. Sprawdź kontener budzet_zadania (logi zadania).</span>{% endif %}
+    {% if gotowe %}<span class="drobny st-ok" role="status">Pobrano{% if k.ostatni_wynik %}: {{ k.ostatni_wynik }}{% endif %} · <a href="{% url 'podatki' %}">odśwież dane</a></span>
+    {% elif k.ostatni_wynik and not zlecone %}<span class="drobny">{{ k.ostatni_wynik }}</span>{% endif %}
+    {% if k.ostatni_blad %}<span class="drobny st-blad">{{ k.ostatni_blad }}</span>{% endif %}
+    {% if blad %}<span class="drobny st-blad" role="alert">{{ blad }}</span>{% endif %}
+  </div>
+  <div class="kwota">{% if k.aktywne and k.ostatni_import and not k.ostatni_blad %}<span class="status status-ok">działa</span>{% elif k.aktywne %}<span class="status status-zalegly">sprawdź</span>{% else %}<span class="status status-otwarty">wyłączony</span>{% endif %}
+    {% if k.aktywne and moze_planowac and not zlecone %}<button type="button" class="przycisk przycisk-obrys przycisk-maly" hx-post="{% url 'infakt_zlec' k.firma_id %}" hx-target="#infakt-{{ k.firma_id }}" hx-swap="outerHTML" hx-disabled-elt="this">Pobierz teraz</button>{% endif %}
+    {% if jest_admin %}<button type="button" class="przycisk przycisk-obrys przycisk-maly" hx-get="{% url 'infakt_panel' k.firma_id %}" hx-target="#panel">Ustaw</button>{% endif %}</div>
+</div>

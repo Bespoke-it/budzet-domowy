@@ -1,0 +1,21 @@
+{% load budzet_tags %}
+<div class="sekcja-gora"><h2>Ostatnio dodane przeze mnie</h2></div>
+{% if komunikat_ostatnie %}<div class="komunikat komunikat-info">{{ komunikat_ostatnie }}</div>{% endif %}
+<div class="karta">
+{% for o in ostatnie %}
+  <div class="wiersz">
+    <div class="opis">
+      <span class="nazwa">{{ o.kategoria }}</span>
+      <span class="drobny">{{ o.data_operacji|date:"d.m" }} · {{ o.osoba }}{% if o.zrodlo_platnosci %} · {{ o.zrodlo_platnosci }}{% endif %}{% if o.konto %} · {{ o.konto }}{% endif %}{% if o.firma %} · {{ o.firma }}{% endif %}{% if o.opis %} · {{ o.opis }}{% endif %}</span>
+    </div>
+    <div class="kwota">
+      <strong class="liczba {% if o.rodzaj == 'PRZYCHOD' %}plus{% endif %}">{% if o.rodzaj == 'PRZYCHOD' %}+{% endif %}{{ o.kwota_brutto|zl }}</strong>
+      <button type="button" class="przycisk-tekst"
+              hx-post="{% url 'anuluj_operacje' o.operacja_id %}" hx-target="#ostatnie" hx-swap="innerHTML"
+              hx-confirm="Anulować: {{ o.kategoria }}, {{ o.kwota_brutto|zl }}?">anuluj</button>
+    </div>
+  </div>
+{% empty %}
+  <div class="pusto">Jeszcze nic nie dodałeś.</div>
+{% endfor %}
+</div>

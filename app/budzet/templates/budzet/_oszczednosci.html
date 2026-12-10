@@ -1,0 +1,52 @@
+{% load budzet_tags %}
+{% if komunikat %}<div class="komunikat komunikat-ok" role="status">{{ komunikat }}</div>{% endif %}
+{% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+<div class="podsumowanie">
+  <span class="drobny" style="font-size: 14px">Razem odłożone</span>
+  <span class="podsumowanie-duza liczba">{{ razem|zl }}</span>
+  <div class="podsumowanie-dol">
+    <span class="drobny">W {{ w_miesiacu }}</span>
+    <strong class="liczba {% if odlozone_razem < 0 %}jasny-minus{% else %}jasny-plus{% endif %}">{% if odlozone_razem >= 0 %}+{% endif %}{{ odlozone_razem|zl }} odłożone</strong>
+  </div>
+</div>
+
+<div class="dwa-przyciski">
+  <button type="button" class="przycisk przycisk-wplata" hx-get="{% url 'ruch_formularz' %}?typ=WPLATA" hx-target="#panel">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Wpłać</button>
+  <button type="button" class="przycisk przycisk-obrys" hx-get="{% url 'ruch_formularz' %}?typ=WYPLATA" hx-target="#panel">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Wypłać</button>
+</div>
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Konta i koperty</h2></div>
+  <div class="karta">
+  {% for k in konta %}
+    <div class="konto" id="konto-{{ k.konto_id }}">
+      <span class="opis"><span class="nazwa">{{ k.nazwa }}</span><span class="drobny">{{ k.wlasciciel }}{% if k.odlozone_ten_miesiac %} · w tym miesiącu {% if k.odlozone_ten_miesiac > 0 %}+{% endif %}{{ k.odlozone_ten_miesiac|zl }}{% endif %}</span></span>
+      <strong class="liczba">{{ k.saldo|zl }}</strong>
+    </div>
+  {% empty %}
+    <div class="pusto">Brak kont oszczędnościowych.</div>
+  {% endfor %}
+  </div>
+</section>
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Ostatnie ruchy</h2><span class="drobny">30 ostatnich</span></div>
+  <div class="karta">
+  {% for r in ruchy %}
+    <div class="ruch">
+      <span class="opis"><span>{{ r.tytul }}</span><span class="drobny">{{ r.data|date:"d.m" }} · {{ r.konto }} · {{ r.wprowadzil_osoba }}{% if r.opis %} · {{ r.typ_nazwa|lower }}{% endif %}</span></span>
+      <span class="kwota">
+        <strong class="liczba {% if r.kwota_ze_znakiem < 0 %}minus{% else %}plus{% endif %}">{% if r.kwota_ze_znakiem > 0 %}+{% endif %}{{ r.kwota_ze_znakiem|zl }}</strong>
+        <button type="button" class="przycisk-tekst"
+                hx-post="{% url 'ruch_anuluj' r.ruch_id %}" hx-target="#oszczednosci"
+                hx-confirm="Anulować: {{ r.typ_nazwa|lower }} {{ r.kwota_ze_znakiem|zl }} ({{ r.konto }})?">anuluj</button>
+      </span>
+    </div>
+  {% empty %}
+    <div class="pusto">Jeszcze nie ma ruchów.</div>
+  {% endfor %}
+  </div>
+</section>

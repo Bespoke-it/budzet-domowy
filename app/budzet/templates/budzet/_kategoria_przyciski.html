@@ -1,0 +1,9 @@
+{# Strzałki kolejności i ołówek dla kategorii k (pierwsza / ostatnia z _drzewo w kategorie.py) #}
+{% if k.pierwsza %}<span class="ikona-btn waska" aria-hidden="true"></span>{% else %}
+<button type="button" class="ikona-btn waska" hx-post="{% url 'kategoria_przesun' k.kategoria_id %}" hx-vals='{"kierunek": "-1"}'
+        hx-target="#kategorie" aria-label="W górę: {{ k.nazwa }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>{% endif %}
+{% if k.ostatnia %}<span class="ikona-btn waska" aria-hidden="true"></span>{% else %}
+<button type="button" class="ikona-btn waska" hx-post="{% url 'kategoria_przesun' k.kategoria_id %}" hx-vals='{"kierunek": "1"}'
+        hx-target="#kategorie" aria-label="W dół: {{ k.nazwa }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>{% endif %}
+<button type="button" class="ikona-btn waska" hx-get="{% url 'kategoria_edycja' k.kategoria_id %}" hx-target="#panel"
+        aria-label="Zmień: {{ k.nazwa }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>

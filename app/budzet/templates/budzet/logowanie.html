@@ -1,0 +1,24 @@
+{% extends "budzet/base.html" %}
+{% block tytul %}Logowanie{% endblock %}
+{% block tresc %}
+<div class="logowanie">
+  <h1>Budżet domowy</h1>
+  {% if form.errors %}
+    <div class="komunikat komunikat-blad">Nieprawidłowy login lub hasło.</div>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <div class="pole">
+      <label for="id_username">Login</label>
+      <input id="id_username" name="username" autocomplete="username" autocapitalize="none" required autofocus
+             value="{{ form.username.value|default:'' }}">
+    </div>
+    <div class="pole">
+      <label for="id_password">Hasło</label>
+      <input id="id_password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="przycisk">Zaloguj</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{# Przełącznik miesiąca: HTMX podmienia #zawartosc i zmienia adres w pasku #}
+<div class="miesiac" hx-target="#zawartosc" hx-push-url="true">
+  <a href="?m={{ poprzedni }}{% if tryb_budzetu == 'ytd' %}&b=ytd{% endif %}" hx-get="?m={{ poprzedni }}{% if tryb_budzetu == 'ytd' %}&b=ytd{% endif %}" aria-label="Poprzedni miesiąc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+  <span>{{ miesiac_nazwa }}</span>
+  <a href="?m={{ nastepny }}{% if tryb_budzetu == 'ytd' %}&b=ytd{% endif %}" hx-get="?m={{ nastepny }}{% if tryb_budzetu == 'ytd' %}&b=ytd{% endif %}" aria-label="Następny miesiąc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+</div>

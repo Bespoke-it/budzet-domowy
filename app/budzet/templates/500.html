@@ -1,0 +1,18 @@
+{% load static %}<!doctype html>
+{# Strona błędu 500: Django renderuje ją bez kontekstu (bez użytkownika i menu), więc jest samodzielna #}
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Błąd · Budżet domowy</title>
+  <link rel="stylesheet" href="{% static 'budzet/styl.css' %}">
+</head>
+<body>
+<main>
+  <h1>Coś poszło nie tak</h1>
+  <div class="komunikat komunikat-blad">Aplikacja napotkała błąd. Szczegóły są w logach kontenera
+    (<code>sudo docker compose logs --tail 50 web</code>).</div>
+  <a href="/" class="drobny">Wróć do aplikacji</a>
+</main>
+</body>
+</html>

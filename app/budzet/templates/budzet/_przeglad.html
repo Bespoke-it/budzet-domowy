@@ -1,0 +1,187 @@
+{% load budzet_tags %}
+<div class="sekcja">
+{% include "budzet/_miesiac.html" %}
+{% if komunikat %}<div class="komunikat komunikat-ok" role="status">{{ komunikat }}</div>{% endif %}
+{% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+</div>
+
+{% if pojazdy_terminy %}{% with pt=pojazdy_terminy %}
+<a class="baner baner-link" href="{% url 'pojazdy' %}">
+  <span class="baner-ikona {% if pt.po_terminie %}baner-ikona-blad{% else %}baner-ikona-uwaga{% endif %}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><path d="M3 12h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/></svg></span>
+  <span class="opis">
+    <span class="nazwa">Pojazdy: {% if pt.po_terminie %}<span class="st-blad">{{ pt.po_terminie }} po terminie</span>{% if pt.blisko %} · {% endif %}{% endif %}{% if pt.blisko %}<span class="st-uwaga">{{ pt.blisko }} wkrótce</span>{% endif %}</span>
+    <span class="drobny-13">{{ pt.pierwsze|join:" · " }}{% if pt.wiecej %} · i {{ pt.wiecej }} więcej{% endif %}</span>
+  </span>
+  <svg class="baner-strzalka" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+</a>
+{% endwith %}{% endif %}
+
+<div class="kafle">
+  <div class="kafel">
+    <span class="drobny-13">Przychody netto</span>
+    <span class="kafel-wartosc liczba kolor-ok">{{ w.przychody|default:0|zl }}</span>
+    <span class="drobny">jeszcze wpłynie {{ w.plan_przychody|default:0|zl }}</span>
+  </div>
+  <div class="kafel">
+    <span class="drobny-13">Wydatki</span>
+    <span class="kafel-wartosc liczba">{{ w.wydatki|default:0|zl }}</span>
+    <span class="drobny">do zapłaty jeszcze {{ w.plan_wydatki|default:0|zl }}</span>
+    {% if w.wydatki_karta_kredytowa %}<span class="drobny">w tym kartą kredytową {{ w.wydatki_karta_kredytowa|zl }}</span>{% endif %}
+  </div>
+  <div class="kafel">
+    <span class="drobny-13">Wynik miesiąca</span>
+    <span class="kafel-wartosc liczba kolor-glowny">{{ w.wynik|default:0|zl }}</span>
+    <span class="drobny">prognoza {{ w.wynik_prognozowany|default:0|zl }}</span>
+  </div>
+  <div class="kafel">
+    <span class="drobny-13">Odłożone</span>
+    <span class="kafel-wartosc liczba kolor-ok">{{ w.odlozone|default:0|zl }}</span>
+    <span class="drobny">wpłaty na oszczędności</span>
+  </div>
+</div>
+
+{% if nar %}
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Narastająco</h2><span class="drobny">{{ kwartal_nazwa }} kwartał i rok {{ nar.rok }}</span></div>
+  <div class="kafle">
+    <div class="kafel">
+      <span class="drobny-13">Wynik kwartału</span>
+      <span class="kafel-wartosc liczba {% if nar.wynik_kw < 0 %}minus{% else %}kolor-glowny{% endif %}">{{ nar.wynik_kw|zl }}</span>
+      <span class="drobny">przychody {{ nar.przychody_kw|zl0 }} · wydatki {{ nar.wydatki_kw|zl0 }}</span>
+    </div>
+    <div class="kafel">
+      <span class="drobny-13">Wynik roku od stycznia</span>
+      <span class="kafel-wartosc liczba {% if nar.wynik_ytd < 0 %}minus{% else %}kolor-glowny{% endif %}">{{ nar.wynik_ytd|zl }}</span>
+      <span class="drobny">odłożone {{ nar.odlozone_ytd|zl0 }}</span>
+    </div>
+    <div class="kafel">
+      <span class="drobny-13">Przychody od stycznia</span>
+      <span class="kafel-wartosc liczba kolor-ok">{{ nar.przychody_ytd|zl }}</span>
+      <span class="drobny">w tym kwartale {{ nar.przychody_kw|zl0 }}</span>
+    </div>
+    <div class="kafel">
+      <span class="drobny-13">Wydatki od stycznia</span>
+      <span class="kafel-wartosc liczba">{{ nar.wydatki_ytd|zl }}</span>
+      <span class="drobny">w tym kwartale {{ nar.wydatki_kw|zl0 }}</span>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>VAT do zapłaty</h2><span class="drobny">każda firma osobno</span></div>
+  {% for v in vat %}
+  <article class="vat-karta">
+    <div class="vat-gora"><h3>{{ v.firma }}</h3><span class="drobny">{{ v.wlasciciel }} · {{ v.okres_nazwa }}</span></div>
+    <div class="vat-wiersz"><span>VAT należny (sprzedaż)</span><span class="liczba">{{ v.vat_nalezny|zl }}</span></div>
+    <div class="vat-wiersz"><span>VAT naliczony do odliczenia</span><span class="liczba">−{{ v.vat_odliczony|zl }}</span></div>
+    {% if v.nadwyzka_z_poprzedniego %}<div class="vat-wiersz"><span>Nadwyżka z poprzedniego okresu</span><span class="liczba">−{{ v.nadwyzka_z_poprzedniego|zl }}</span></div>{% endif %}
+    {% if v.status == 'ZAPLACONE' %}
+    <div class="vat-wiersz vat-suma zaplacony"><span>Zapłacono {{ v.data_zaplaty|date:"d.m.Y" }}</span><span class="liczba">{{ v.do_zaplaty|zl }}</span></div>
+    {% elif v.do_zaplaty < 0 %}
+    <div class="vat-wiersz vat-suma nadwyzka"><span>Nadwyżka na następny okres</span><span class="liczba">{{ v.do_zaplaty|zl }}</span></div>
+    {% else %}
+    <div class="vat-wiersz vat-suma"><span>Do zapłaty US do {{ v.termin|date:"d.m" }}</span><span class="liczba">{{ v.do_zaplaty|zl }}</span></div>
+    {% endif %}
+    {% if v.zmiana_po_zamknieciu %}<span class="drobny st-uwaga">Operacje zmieniły się po zamknięciu — przelicz okres.</span>{% endif %}
+    <div class="przyciski">
+      <span class="status {% if v.status == 'ZAPLACONE' %}status-ok{% else %}status-otwarty{% endif %}">{% if v.status == 'OTWARTE' %}okres otwarty{% elif v.status == 'ZAMKNIETE' %}okres zamknięty{% else %}zapłacony{% endif %}</span>
+      {% if osoba.rola == 'EDYCJA' or osoba.rola == 'ADMIN' %}
+        {% if v.status == 'OTWARTE' %}
+          <button type="button" class="przycisk przycisk-drugi przycisk-maly"
+                  hx-post="{% url 'vat_zamknij' v.firma_id v.okres|date:'Y-m-d' %}" hx-vals='{"m": "{{ m }}"}' hx-target="#zawartosc"
+                  hx-confirm="Zamknąć okres VAT {{ v.firma }} ({{ v.okres_nazwa }})?">Zamknij okres</button>
+        {% elif v.status == 'ZAMKNIETE' %}
+          {% if v.zmiana_po_zamknieciu %}
+          <button type="button" class="przycisk przycisk-drugi przycisk-maly"
+                  hx-post="{% url 'vat_zamknij' v.firma_id v.okres|date:'Y-m-d' %}" hx-vals='{"m": "{{ m }}"}' hx-target="#zawartosc">Przelicz</button>
+          {% endif %}
+          {% if v.do_zaplaty > 0 %}
+          <button type="button" class="przycisk przycisk-maly"
+                  hx-post="{% url 'vat_zaplac' v.firma_id v.okres|date:'Y-m-d' %}" hx-vals='{"m": "{{ m }}"}' hx-target="#zawartosc"
+                  hx-confirm="Oznaczyć VAT {{ v.firma }} {{ v.do_zaplaty|zl }} jako zapłacony dziś?">Zapłacone</button>
+          {% endif %}
+        {% endif %}
+      {% endif %}
+    </div>
+  </article>
+  {% empty %}
+  <div class="karta"><div class="pusto">Brak okresów VAT dla tego miesiąca.</div></div>
+  {% endfor %}
+</section>
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Budżet a wydane</h2><span class="drobny">{% if tryb_budzetu == 'ytd' %}od stycznia{% else %}w tym miesiącu{% endif %}</span></div>
+  <div class="przelacznik przelacznik-maly" role="radiogroup" aria-label="Okres budżetu" hx-target="#zawartosc" hx-push-url="true">
+    <label><input type="radio" name="b" value="miesiac" {% if tryb_budzetu != 'ytd' %}checked{% endif %} hx-get="?m={{ m }}" hx-trigger="change"><span>Miesiąc</span></label>
+    <label><input type="radio" name="b" value="ytd" {% if tryb_budzetu == 'ytd' %}checked{% endif %} hx-get="?m={{ m }}&b=ytd" hx-trigger="change"><span>Od stycznia</span></label>
+  </div>
+  <div class="karta budzet-karta">
+  {% for b in budzet %}
+    <div class="budzet-wiersz">
+      <div>
+        <span class="mocne">{{ b.kategoria }}</span>
+        {% if b.pokaz_limit is not None %}
+        <span class="liczba mocne {% if b.pokaz_przekroczony %}st-blad{% elif b.pokaz_blisko %}st-uwaga{% else %}szary-3{% endif %}">{{ b.pokaz_wydane|zl:"bez" }} / {{ b.pokaz_limit|zl:"bez" }}</span>
+        {% else %}
+        <span class="liczba mocne szary-3">{{ b.pokaz_wydane|zl }}</span>
+        {% endif %}
+      </div>
+      {% if b.pokaz_limit is not None %}
+      <div class="pasek pasek-jasny pasek-budzet"><div {% if b.pokaz_przekroczony %}class="przekroczony"{% elif b.pokaz_blisko %}class="blisko"{% endif %} style="width: {{ b.szerokosc }}%"></div></div>
+      {% endif %}
+      {% if tryb_budzetu != 'ytd' and b.limit_ytd %}<span class="drobny {% if b.czy_przekroczony_ytd %}st-blad{% endif %}">od stycznia {{ b.wydane_ytd|zl:"bez" }} / {{ b.limit_ytd|zl:"bez" }}{% if b.czy_przekroczony_ytd %} · ponad limitem{% endif %}</span>{% endif %}
+      {% if b.zaplanowane_do_zaplaty %}<span class="drobny">w planie jeszcze {{ b.zaplanowane_do_zaplaty|zl }}{% if tryb_budzetu == 'ytd' %} w tym miesiącu{% endif %}</span>{% endif %}
+    </div>
+  {% empty %}
+    <div class="pusto">{% if tryb_budzetu == 'ytd' %}Od stycznia nie ma jeszcze wydatków ani limitów.{% else %}W tym miesiącu nie ma jeszcze wydatków ani limitów.{% endif %}</div>
+  {% endfor %}
+  </div>
+</section>
+
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Najbliższe płatności</h2><span class="drobny">90 dni od dziś</span></div>
+  <div class="karta">
+  {% for n in najblizsze %}
+    <div class="najblizsze">
+      <span class="dzien">{{ n.termin|date:"d.m" }}</span>
+      <span class="opis">
+        <span>{{ n.nazwa }}</span>
+        <span class="drobny">{{ n.dni_do_terminu|dni_tekst }}{% if n.osoba %} · {{ n.osoba }}{% endif %}{% if n.czy_szacunkowa %} · szacunkowo{% endif %}</span>
+      </span>
+      <strong class="liczba {% if n.po_terminie %}minus{% elif n.rodzaj == 'PRZYCHOD' %}plus{% endif %}">{% if n.rodzaj == 'PRZYCHOD' %}+{% endif %}{{ n.kwota|zl }}</strong>
+    </div>
+  {% empty %}
+    <div class="pusto">Nic do zapłaty w najbliższych 90 dniach.</div>
+  {% endfor %}
+  </div>
+</section>
+
+{% if karty %}
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>Karty kredytowe do spłaty</h2></div>
+  <div class="karta">
+  {% for k in karty %}
+    <div class="pozycja" id="karta-{{ k.zrodlo_id }}-{{ k.termin|date:'Ymd' }}">
+      <div class="opis">
+        <span class="nazwa">{{ k.karta }} · {{ k.posiadacz }}</span>
+        <span class="meta">
+          {% if k.status == 'SPLACONA' %}<span class="st-ok">spłacona {{ k.data_splaty|date:"d.m" }}</span>
+          {% else %}<span class="{% if k.po_terminie %}st-blad{% else %}st-uwaga{% endif %}">{% if k.po_terminie %}po terminie {{ k.termin|date:"d.m" }}{% else %}spłata do {{ k.termin|date:"d.m" }}{% endif %}</span>{% endif %}
+          <span>zakupy {{ k.zakupy|zl }}{% if k.splacono and k.status != 'SPLACONA' %} · spłacono {{ k.splacono|zl }}{% if k.data_splaty %} {{ k.data_splaty|date:"d.m" }}{% endif %}{% endif %}</span>
+        </span>
+      </div>
+      {% if k.status == 'SPLACONA' %}
+      <button type="button" class="kwota-btn zaplacone" hx-get="{% url 'karta_edycja' k.zrodlo_id k.termin|date:'Y-m-d' %}?m={{ m }}" hx-target="#panel"
+              aria-label="Zmień spłatę: {{ k.karta }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>{{ k.splacono|zl }}</button>
+      {% else %}
+      <button type="button" class="kwota-btn{% if k.po_terminie %} po-terminie{% endif %}" hx-get="{% url 'karta_edycja' k.zrodlo_id k.termin|date:'Y-m-d' %}?m={{ m }}" hx-target="#panel"
+              aria-label="Spłać: {{ k.karta }} {{ k.do_splaty|zl }}">{{ k.do_splaty|zl }}</button>
+      {% endif %}
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<p class="podpowiedz">Wykresy, porównania okresów i podatki: zakładki Wykresy i Podatki powyżej. Rozbudowane analizy per osoba i obiekt: Power BI.</p>

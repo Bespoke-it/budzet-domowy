@@ -1,0 +1,10 @@
+{% extends "budzet/base.html" %}
+{% block tytul %}Pojazdy{% endblock %}
+{% block tresc %}
+<h1>Pojazdy</h1>
+{% if brak_bazy %}
+<div class="komunikat komunikat-info" role="status">{{ brak_bazy }}</div>
+{% else %}
+<div id="zawartosc">{% include "budzet/_pojazdy.html" %}</div>
+{% endif %}
+{% endblock %}

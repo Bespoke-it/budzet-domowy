@@ -1,0 +1,129 @@
+{% load budzet_tags %}
+{# Symulacja „Co jeśli”: formularz (GET) + wynik. Nic nie zapisuje; „dodaj do planu” tworzy pozycję planu. #}
+{% with s=symulacja %}
+<form class="sym" hx-get="{% url 'podatki_symulacja' %}" hx-target="#symulacja" hx-swap="innerHTML">
+  <input type="hidden" name="licz" value="1">
+  <input type="hidden" name="rok" value="{{ rok }}">
+  <input type="hidden" name="wspolnie" value="{% if wspolnie %}1{% else %}0{% endif %}">
+
+  <div class="przelacznik" role="radiogroup" aria-label="Rodzaj wydatku">
+    {% for kod, nazwa in s.rodzaje %}
+    <label><input type="radio" name="rodzaj" value="{{ kod }}" {% if s.rodzaj == kod %}checked{% endif %}><span>{{ nazwa }}</span></label>
+    {% endfor %}
+  </div>
+
+  <div class="dwie-kolumny">
+    <div class="pole">
+      <label for="sym-osoba">Czyja firma</label>
+      <select id="sym-osoba" name="osoba_id">
+        {% for o in s.firmowi %}<option value="{{ o.osoba_id }}" {% if o.osoba_id == s.osoba_id %}selected{% endif %}>{{ o.osoba }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="pole">
+      <label for="sym-data">Pierwsza płatność</label>
+      <input id="sym-data" type="date" name="data" value="{{ s.data|date:'Y-m-d' }}">
+    </div>
+  </div>
+
+  <div class="pole">
+    <label for="sym-kwota"><span class="dla-jednorazowego">Kwota netto</span><span class="dla-raty">Rata netto</span></label>
+    <div class="kwota-wpis kwota-wpis-maly">
+      <input id="sym-kwota" name="kwota" inputmode="decimal" placeholder="0,00" value="{{ s.kwota }}" autocomplete="off">
+      <span>zł</span>
+    </div>
+  </div>
+
+  <div class="dwie-kolumny dla-raty">
+    <div class="pole">
+      <label for="sym-rat">Liczba rat</label>
+      <input id="sym-rat" name="liczba_rat" inputmode="numeric" value="{{ s.liczba_rat }}" placeholder="np. 36">
+    </div>
+    <div class="pole dla-leasingu">
+      <label for="sym-oplata">Opłata wstępna netto</label>
+      <input id="sym-oplata" name="oplata_wstepna" inputmode="decimal" value="{{ s.oplata_wstepna }}" placeholder="0,00">
+    </div>
+  </div>
+  <div class="pole dla-leasingu">
+    <label for="sym-wykup">Wykup netto (po ostatniej racie)</label>
+    <input id="sym-wykup" name="wykup" inputmode="decimal" value="{{ s.wykup }}" placeholder="0,00">
+  </div>
+
+  <div class="dwie-kolumny">
+    <div class="pole">
+      <label for="sym-stawka">Stawka VAT</label>
+      <select id="sym-stawka" name="stawka">
+        {% for x in s.stawki %}<option value="{{ x }}" {% if x == s.stawka %}selected{% endif %}>{{ x }}%</option>{% endfor %}
+      </select>
+    </div>
+    <div class="pole bez-auta">
+      <label for="sym-odl">Odliczenie VAT</label>
+      <select id="sym-odl" name="odliczenie">
+        {% for x in s.odliczenia %}<option value="{{ x }}" {% if x == s.odliczenie %}selected{% endif %}>{{ x }}%</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <label class="przelacznik-firmowe">
+    <input type="checkbox" name="auto" value="1" {% if s.auto %}checked{% endif %}>
+    <span>Samochód osobowy (VAT 50%, koszty 75%, limit wartości)</span>
+  </label>
+  <div class="dwie-kolumny dla-auta">
+    <div class="pole">
+      <label for="sym-wartosc">Wartość auta</label>
+      <input id="sym-wartosc" name="wartosc_auta" inputmode="decimal" value="{{ s.wartosc_auta }}" placeholder="np. 180000">
+    </div>
+    <label class="przelacznik-firmowe">
+      <input type="checkbox" name="elektryczne" value="1" {% if s.elektryczne %}checked{% endif %}>
+      <span>Elektryczne</span>
+    </label>
+  </div>
+
+  <button type="submit" class="przycisk przycisk-pelny">Policz</button>
+</form>
+
+{% if wynik.blad %}
+<div class="komunikat komunikat-blad" role="alert">{{ wynik.blad }}</div>
+{% elif wynik %}
+<div class="vat-karta">
+  {% for l in wynik.lata %}
+  <div class="vat-wiersz"><span>Koszt podatkowy {{ l.rok }}</span><span class="liczba">{{ l.koszt|zl }}</span></div>
+  <div class="vat-wiersz"><span>Oszczędność PIT {{ l.rok }} <small class="drobny">({{ l.stawka }}%)</small></span><span class="liczba plus">{{ l.pit|zl }}</span></div>
+  <div class="vat-wiersz"><span>Mniejsza zdrowotna {{ l.rok }}</span><span class="liczba plus">{{ l.zdrowotna|zl }}</span></div>
+  {% if l.zmienia_prog %}<p class="drobny st-uwaga sym-uwaga">W {{ l.rok }} wydatek przesuwa dochód przez próg {{ l.prog1|zl:"bez" }} zł.</p>{% endif %}
+  {% endfor %}
+  <div class="vat-wiersz"><span>Wydasz łącznie (brutto)</span><span class="liczba">{{ wynik.gotowka|zl }}</span></div>
+  <div class="vat-wiersz"><span>Odliczony VAT</span><span class="liczba plus">−{{ wynik.vat_odliczony|zl }}</span></div>
+  <div class="vat-wiersz"><span>Zaoszczędzone podatki</span><span class="liczba plus">−{{ wynik.oszczednosc|zl }}</span></div>
+  <div class="vat-wiersz vat-suma"><span>Realny koszt po podatkach</span><span class="liczba">{{ wynik.realny_koszt|zl }}</span></div>
+  {% if wynik.rata %}
+  <div class="vat-wiersz"><span>Rata miesięcznie: brutto / po VAT / po podatkach</span><span class="liczba">{{ wynik.rata.brutto|zl:"bez" }} / {{ wynik.rata.po_vat|zl:"bez" }} / {{ wynik.rata.po_podatkach|zl:"bez" }}</span></div>
+  {% endif %}
+  <p class="drobny sym-uwaga">Szacunek: następny rok liczony przy takim samym dochodzie jak w bieżącym{% if wynik.udzial_auta != 1 %}; koszty auta × {{ wynik.udzial_auta|floatformat:3 }}{% endif %}.{% if wynik.uwaga_wykup %} Wykup jest poza kosztami (środek trwały — amortyzacja zależy od księgowej).{% endif %}</p>
+</div>
+
+{% if moze_planowac %}
+<form class="firmowe" hx-post="{% url 'podatki_do_planu' %}" hx-target="#plan-wynik" hx-swap="innerHTML">
+  {% csrf_token %}
+  <input type="hidden" name="rok" value="{{ rok }}">
+  <input type="hidden" name="osoba_id" value="{{ s.osoba_id }}">
+  <input type="hidden" name="rodzaj" value="{{ s.rodzaj }}">
+  <input type="hidden" name="kwota" value="{{ s.kwota }}">
+  <input type="hidden" name="stawka" value="{{ s.stawka }}">
+  <input type="hidden" name="odliczenie" value="{{ s.odliczenie }}">
+  <input type="hidden" name="data" value="{{ s.data|date:'Y-m-d' }}">
+  <input type="hidden" name="liczba_rat" value="{{ s.liczba_rat }}">
+  <input type="hidden" name="oplata_wstepna" value="{{ s.oplata_wstepna }}">
+  <input type="hidden" name="wykup" value="{{ s.wykup }}">
+  {% if s.auto %}<input type="hidden" name="auto" value="1">{% endif %}
+  {% if s.elektryczne %}<input type="hidden" name="elektryczne" value="1">{% endif %}
+  <input type="hidden" name="wartosc_auta" value="{{ s.wartosc_auta }}">
+  <div class="pole">
+    <label for="sym-nazwa">Nazwa pozycji w planie</label>
+    <input id="sym-nazwa" name="nazwa" maxlength="150" value="{{ s.nazwa }}" placeholder="np. Leasing samochodu" required>
+  </div>
+  <button type="submit" class="przycisk przycisk-drugi przycisk-pelny">Dodaj do planu</button>
+  <div id="plan-wynik"></div>
+</form>
+{% endif %}
+{% endif %}
+{% endwith %}

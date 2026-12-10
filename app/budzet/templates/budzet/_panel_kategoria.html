@@ -1,0 +1,56 @@
+{% load budzet_tags %}
+{# Panel od dołu: nowa kategoria główna / nowa podkategoria / zmiana kategorii (kategorie.py) #}
+<div class="panel-tlo" data-zamknij></div>
+<form class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-tytul"
+      hx-post="{% url 'kategoria_zapisz' %}" hx-target="#kategorie" hx-disabled-elt="find button[type=submit]">
+  <input type="hidden" name="z_panelu" value="1">
+  <input type="hidden" name="rodzaj" value="{{ rodzaj }}">
+  {% if k %}<input type="hidden" name="kategoria_id" value="{{ k.kategoria_id }}">
+  {% else %}<input type="hidden" name="tryb" value="{% if czy_pod %}pod{% else %}glowna{% endif %}">{% endif %}
+  <div class="panel-naglowek">
+    <h2 id="panel-tytul">{% if k %}{% if czy_pod %}Podkategoria{% else %}Kategoria główna{% endif %}{% else %}{% if czy_pod %}Nowa podkategoria{% else %}Nowa kategoria główna{% endif %}{% endif %}</h2>
+    <p class="drobny">{{ rodzaj_nazwa }}{% if k %} · {% if k.operacji %}{{ k.operacji|odmiana:"operacja,operacje,operacji" }}{% if k.ostatnio %}, ostatnio {{ k.ostatnio|date:"d.m.Y" }}{% endif %}{% else %}bez operacji{% endif %}{% endif %}</p>
+  </div>
+  {% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+  <div class="pole">
+    <label for="nazwa-panel">Nazwa</label>
+    <input id="nazwa-panel" name="nazwa" maxlength="100" value="{{ nazwa }}" required autocomplete="off"{% if not k %} autofocus{% endif %}
+           placeholder="{% if czy_pod %}np. woda i ścieki{% else %}np. Podróże i wakacje{% endif %}">
+  </div>
+
+  {% if k %}
+  <label class="przelacznik-firmowe">
+    <input type="checkbox" name="aktywna" value="1" {% if aktywna %}checked{% endif %}>
+    <span>Aktywna — widoczna w Dodaj{% if not czy_pod %} (razem z podkategoriami){% endif %}</span>
+  </label>
+  {% if k.pozycji_planu %}<p class="drobny kat-uwaga">W planie: {{ k.pozycje_planu }}. Dopóki są płacone, tej kategorii nie da się wyłączyć.</p>{% endif %}
+  {% endif %}
+
+  {% if czy_pod %}
+  <fieldset class="pole">
+    <legend class="etykieta-pola">Kategoria główna</legend>
+    <div class="pigulki">
+      {% for g in glowne %}
+        <label class="pigulka-radio"><input type="radio" name="rodzic_id" value="{{ g.kategoria_id }}" {% if g.kategoria_id == rodzic_id %}checked{% endif %}><span>{{ g.nazwa }}{% if not g.aktywna %} <small>wyłączona</small>{% endif %}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% if k %}<p class="drobny kat-uwaga">Inna kategoria główna = przeniesienie: operacje i pozycje planu idą razem z podkategorią.</p>{% endif %}
+  {% endif %}
+
+  {% if role_pojazdu %}
+  <fieldset class="pole role-pojazdu">
+    <legend class="etykieta-pola">W zakładce Pojazdy</legend>
+    <div class="pigulki">
+      {% for wartosc, etykieta, opis in role_pojazdu %}
+        <label class="pigulka-radio"><input type="radio" name="rola_pojazdu" value="{{ wartosc }}" {% if wartosc == rola_pojazdu %}checked{% endif %}><span>{{ etykieta }}</span></label>
+      {% endfor %}
+    </div>
+    {% for wartosc, etykieta, opis in role_pojazdu %}<p class="drobny rola-opis" data-rola="{{ wartosc|default:'BRAK' }}">{{ opis }}</p>{% endfor %}
+  </fieldset>
+  {% endif %}
+
+  <button type="submit" class="przycisk przycisk-pelny">{% if k %}Zapisz zmiany{% elif czy_pod %}Dodaj podkategorię{% else %}Dodaj kategorię{% endif %}</button>
+  <button type="button" class="przycisk-anuluj" data-zamknij>Anuluj</button>
+</form>

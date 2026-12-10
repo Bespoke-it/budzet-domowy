@@ -1,0 +1,68 @@
+{# Panel od dołu: import z inFakt dla firmy (infakt_ekran.py, tylko ADMIN) #}
+<div class="panel-tlo" data-zamknij></div>
+<form class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-tytul"
+      hx-post="{% url 'infakt_zapisz' firma.firma_id %}" hx-target="#panel" hx-swap="innerHTML"
+      hx-disabled-elt="find button[type=submit]">
+  <input type="hidden" name="z_panelu" value="1">
+  <div class="panel-naglowek">
+    <h2 id="panel-tytul">Import z inFakt</h2>
+    <p class="drobny">{{ firma.nazwa }}{% if konto and konto.ostatni_import %} · ostatni import {{ konto.ostatni_import|date:"d.m.Y H:i" }}{% endif %}</p>
+  </div>
+  {% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+  {% if konto and konto.ostatni_blad %}<div class="komunikat komunikat-blad">Ostatni przebieg: {{ konto.ostatni_blad }}</div>{% endif %}
+
+  <label class="przelacznik-firmowe">
+    <input type="checkbox" name="aktywne" value="1" {% if aktywne %}checked{% endif %}>
+    <span>Importuj koszty, składki i PIT z inFakt (tylko odczyt)</span>
+  </label>
+
+  <div class="pole">
+    <label for="infakt-kategoria">Domyślna kategoria dla nowych kosztów</label>
+    <select id="infakt-kategoria" name="kategoria_id">
+      <option value="">— wybierz —</option>
+      {% regroup kategorie by kategoria_glowna as grupy %}
+      {% for g in grupy %}
+        <optgroup label="{{ g.grouper }}">
+          {% for k in g.list %}<option value="{{ k.kategoria_id }}" {% if k.kategoria_id == kategoria_id %}selected{% endif %}>{{ k.nazwa }}</option>{% endfor %}
+        </optgroup>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="dwie-kolumny">
+    <div class="pole">
+      <label for="infakt-zrodlo">Domyślna karta</label>
+      <select id="infakt-zrodlo" name="zrodlo_id">
+        <option value="">— wybierz —</option>
+        {% for z in zrodla %}<option value="{{ z.zrodlo_id }}" {% if z.zrodlo_id == zrodlo_id %}selected{% endif %}>{{ z.nazwa }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="pole">
+      <label for="infakt-od">Importuj od</label>
+      <input id="infakt-od" type="date" name="od_daty" value="{{ od_daty }}" required>
+    </div>
+  </div>
+
+  {% if pojazdy %}
+  <fieldset class="pole">
+    <legend class="etykieta-pola">Pojazdy — numer rejestracyjny jak w inFakt</legend>
+    <p class="drobny" style="margin-top: 0">Po numerze import rozpozna pojazd wybrany w inFakt przy kosztach paliwa i serwisu
+      i nada odliczenie VAT pojazdu (użytek mieszany 50%, firmowy 100%) — tak jak w rejestrze VAT.</p>
+    {% for p in pojazdy %}
+    <div class="dwie-kolumny">
+      <label for="rej-{{ p.obiekt_id }}">{{ p.nazwa }} <span class="drobny">· VAT {{ p.vat_odliczenie_proc|default_if_none:"100" }}%</span></label>
+      <input id="rej-{{ p.obiekt_id }}" name="rej_{{ p.obiekt_id }}" value="{{ p.wpisany }}" maxlength="20" autocomplete="off"
+             autocapitalize="characters" placeholder="np. XYZ1234A">
+    </div>
+    {% endfor %}
+  </fieldset>
+  {% endif %}
+
+  <p class="drobny">Koszty sprzed tej daty nie są wczytywane. Klucz API wpisujesz na serwerze, nie tutaj:
+    <code>sudo sh haslo.sh zadania.env {{ zmienna }}</code>, potem <code>sudo docker compose up -d zadania</code>.
+    Próba bez zapisu do bazy: <code>python manage.py zadania --sucho --firma {{ firma.firma_id }}</code>; po włączeniu
+    importu dane pobiera „Pobierz teraz” albo zadanie nocne.</p>
+
+  <button type="submit" class="przycisk przycisk-pelny">Zapisz</button>
+  <button type="button" class="przycisk-anuluj" data-zamknij>Anuluj</button>
+</form>

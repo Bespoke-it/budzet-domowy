@@ -1,0 +1,92 @@
+{% extends "budzet/base.html" %}
+{% block tytul %}Status{% endblock %}
+{% block tresc %}
+<h1>Status połączenia</h1>
+<div class="karta">
+  <div class="wiersz"><div class="opis"><span class="nazwa">Baza</span></div><div class="kwota"><strong>{{ p.baza }}</strong></div></div>
+  <div class="wiersz"><div class="opis"><span class="nazwa">Login SQL</span></div><div class="kwota"><strong>{{ p.login_sql }}</strong></div></div>
+  <div class="wiersz"><div class="opis"><span class="nazwa">Data w bazie</span></div><div class="kwota"><strong>{{ p.dzis|date:"d.m.Y" }}</strong></div></div>
+  <div class="wiersz"><div class="opis"><span class="nazwa">SQL Server</span></div><div class="kwota"><strong>{{ p.wersja }}</strong></div></div>
+  <div class="wiersz"><div class="opis"><span class="nazwa">Wersja aplikacji</span><span class="drobny">obsługa na NAS-ie: sudo sh budzet.sh</span></div><div class="kwota"><strong>{{ wersja_aplikacji }}</strong></div></div>
+</div>
+
+<section class="sekcja">
+  <h2>Ustawienia budżetu</h2>
+  <div class="karta">
+    <div class="wiersz"><div class="opis"><span class="nazwa">Wersja bazy</span>{% if not u.z_bazy %}<span class="drobny">bez ustawień w bazie (przed wersją 14) — wartości domyślne</span>{% endif %}</div><div class="kwota"><strong>{{ u.wersja_bazy|default:"—" }}</strong></div></div>
+    <div class="wiersz"><div class="opis"><span class="nazwa">Start budżetu</span></div><div class="kwota"><strong>{{ u.data_startu_budzetu|date:"d.m.Y" }}</strong></div></div>
+    {% if u.start_bazy and u.start_bazy != u.data_startu_budzetu %}<div class="wiersz"><div class="opis"><span class="nazwa">Start bazy</span><span class="drobny">plan cofnięty do tej daty</span></div><div class="kwota"><strong>{{ u.start_bazy|date:"d.m.Y" }}</strong></div></div>{% endif %}
+    <div class="wiersz"><div class="opis"><span class="nazwa">Rodzaj bazy</span></div><div class="kwota"><strong>{% if u.baza_testowa %}testowa{% else %}produkcyjna{% endif %}</strong></div></div>
+  </div>
+</section>
+
+<section class="sekcja">
+  <h2>Zalogowany użytkownik</h2>
+  {% if osoba %}
+  <div class="karta">
+    <div class="wiersz"><div class="opis"><span class="nazwa">{{ osoba.imie }}</span><span class="drobny">login {{ osoba.login }}</span></div>
+      <div class="kwota"><strong>{{ osoba.rola }}</strong><span class="drobny">{{ osoba.zakres|lower }}</span></div></div>
+  </div>
+  {% else %}
+  <div class="komunikat komunikat-blad">Login „{{ user.username }}” nie istnieje w cfg.uzytkownik — zapis do bazy nie zadziała.</div>
+  {% endif %}
+</section>
+
+<section class="sekcja">
+  <h2>Dane w bazie</h2>
+  <div class="karta">
+    <div class="wiersz"><div class="opis"><span class="nazwa">Pozycje planu</span></div><div class="kwota"><strong>{{ liczby.pozycje_planu }}</strong></div></div>
+    <div class="wiersz"><div class="opis"><span class="nazwa">Terminy w harmonogramie</span><span class="drobny">ostatni {{ liczby.ostatni_termin|date:"d.m.Y"|default:"—" }}</span></div><div class="kwota"><strong>{{ liczby.terminy }}</strong></div></div>
+    <div class="wiersz"><div class="opis"><span class="nazwa">Operacje</span></div><div class="kwota"><strong>{{ liczby.operacje }}</strong></div></div>
+    <div class="wiersz"><div class="opis"><span class="nazwa">Kategorie</span>{% if osoba.rola == 'ADMIN' %}<a href="{% url 'kategorie' %}" class="drobny">zmień kategorie</a>{% endif %}</div><div class="kwota"><strong>{{ liczby.kategorie }}</strong></div></div>
+  </div>
+</section>
+<section class="sekcja">
+  <h2>Zadanie nocne</h2>
+  {% if not zadanie %}
+  <div class="komunikat komunikat-info">Zadanie nocne jeszcze się nie uruchomiło — kontener <code>budzet_zadania</code> nie działa albo nie widzi folderu <code>dane</code>.</div>
+  {% else %}
+  {% if zadanie.wynik != 'OK' %}
+  <div class="komunikat komunikat-blad">Ostatni przebieg z błędem: {{ zadanie.komunikat }}</div>
+  {% elif zadanie_nieaktualne %}
+  <div class="komunikat komunikat-blad">Brak udanego przebiegu od ponad 36 godzin — sprawdź kontener <code>budzet_zadania</code>.</div>
+  {% endif %}
+  <div class="karta">
+    <div class="wiersz"><div class="opis"><span class="nazwa">Ostatnie uruchomienie</span><span class="drobny">{% if zadanie.wynik == 'OK' %}dodano {{ zadanie.dodane_terminy }} · {{ zadanie.miesiecy }} mies. do przodu{% else %}błąd{% endif %}</span></div>
+      <div class="kwota"><strong>{{ zadanie.ostatnie|date:"d.m.Y H:i" }}</strong><span class="status {% if zadanie.wynik == 'OK' %}status-ok{% else %}status-zalegly{% endif %}">{% if zadanie.wynik == 'OK' %}OK{% else %}błąd{% endif %}</span></div></div>
+    <div class="wiersz"><div class="opis"><span class="nazwa">Ostatni udany</span>{% if zadanie.login %}<span class="drobny">{{ zadanie.baza }} · login {{ zadanie.login }}</span>{% endif %}</div>
+      <div class="kwota"><strong>{{ zadanie.ostatni_sukces|date:"d.m.Y H:i"|default:"—" }}</strong></div></div>
+    <div class="wiersz"><div class="opis"><span class="nazwa">Następne</span></div>
+      <div class="kwota"><strong>{{ zadanie.nastepne|date:"d.m.Y H:i"|default:"—" }}</strong></div></div>
+    {% if zadanie.infakt and zadanie.infakt.wynik != 'BRAK_KONT' %}
+    <div class="wiersz"><div class="opis"><span class="nazwa">Import z inFakt</span>
+      <span class="drobny">{% if zadanie.infakt.wynik == 'OK' %}{% for f in zadanie.infakt.firmy.values %}{{ f.firma }}: {{ f.koszty_widziane }} kosztów, składki {{ f.skladki }}, PIT {{ f.pit }}{% if not forloop.last %} · {% endif %}{% endfor %}{% else %}{{ zadanie.infakt.komunikat }}{% endif %}</span></div>
+      <div class="kwota"><strong>{{ zadanie.infakt.ostatnie|date:"d.m.Y H:i"|default:"—" }}</strong><span class="status {% if zadanie.infakt.wynik == 'OK' %}status-ok{% else %}status-zalegly{% endif %}">{% if zadanie.infakt.wynik == 'OK' %}OK{% else %}błąd{% endif %}</span></div></div>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+
+<section class="sekcja">
+  <h2>Kopie zapasowe</h2>
+  {% if not kopia %}
+  <div class="komunikat {% if kopia_zalegla %}komunikat-blad{% else %}komunikat-info{% endif %}">Jeszcze nie było kopii — zadanie zrobi pierwszą po najbliższym przebiegu nocnym; od razu: <code>sudo sh budzet.sh</code> → Kopia zapasowa teraz.</div>
+  {% else %}
+  {% if kopia.wynik != 'OK' %}
+  <div class="komunikat komunikat-blad">Ostatnia kopia nieudana: {{ kopia.komunikat }}</div>
+  {% elif kopia.gdzie == 'sql' %}
+  <div class="komunikat komunikat-info">{{ kopia.komunikat }}</div>
+  {% endif %}
+  {% if kopia_zalegla %}
+  <div class="komunikat komunikat-blad">Brak udanej kopii od ponad dwóch tygodni — sprawdź kontener <code>budzet_zadania</code> (<code>sudo sh budzet.sh</code> → Stan).</div>
+  {% endif %}
+  <div class="karta">
+    <div class="wiersz"><div class="opis"><span class="nazwa">Ostatnia udana</span>{% if kopia.plik and kopia.wynik == 'OK' %}<span class="drobny">{{ kopia.plik }}{% if kopia.rozmiar %} · {{ kopia.rozmiar|filesizeformat }}{% endif %}</span>{% endif %}</div>
+      <div class="kwota"><strong>{{ kopia.ostatnia_udana|date:"d.m.Y H:i"|default:"—" }}</strong>{% if kopia.wynik %}<span class="status {% if kopia.wynik == 'OK' %}status-ok{% else %}status-zalegly{% endif %}">{% if kopia.wynik == 'OK' %}OK{% else %}błąd{% endif %}</span>{% endif %}</div></div>
+    {% if kopia.kopii %}<div class="wiersz"><div class="opis"><span class="nazwa">Kopie bazy w folderze kopie/</span><span class="drobny">najstarsza {{ kopia.najstarsza|date:"d.m.Y" }} · razem z danymi aplikacji {{ kopia.rozmiar_razem|filesizeformat }}</span></div>
+      <div class="kwota"><strong>{{ kopia.kopii }}</strong></div></div>{% endif %}
+  </div>
+  {% endif %}
+  <p class="drobny">Kopie: {{ kopie_harmonogram }}. Przywracanie: <code>sudo sh budzet.sh</code> → Przywróć bazę z kopii.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,69 @@
+{# Panel od dołu: nowy termin pojazdu / zmiana terminu (EDYCJA, ADMIN) — pojazdy.py #}
+<div class="panel-tlo" data-zamknij></div>
+<form class="panel panel-termin" role="dialog" aria-modal="true" aria-labelledby="panel-tytul"
+      hx-post="{% url 'termin_pojazdu_zapisz' %}" hx-target="#zawartosc" hx-disabled-elt="find button[type=submit]">
+  <input type="hidden" name="z_panelu" value="1">
+  <input type="hidden" name="rok" value="{{ rok }}">
+  <input type="hidden" name="obiekt_id" value="{{ p.obiekt_id }}">
+  {% if t %}<input type="hidden" name="termin_id" value="{{ t.termin_id }}">{% endif %}
+  <div class="panel-naglowek">
+    <h2 id="panel-tytul">{% if t %}Termin{% else %}Nowy termin{% endif %}</h2>
+    <p class="drobny">{{ p.nazwa }}</p>
+  </div>
+  {% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+  <fieldset class="pole">
+    <legend class="etykieta-pola">Rodzaj</legend>
+    <div class="pigulki">
+      {% for kod, opis in rodzaje %}
+        {% if p.rodzaj_pojazdu != 'MASZYNA' or kod != 'OC' and kod != 'BADANIE' %}
+        <label class="pigulka-radio"><input type="radio" name="rodzaj" value="{{ kod }}" {% if kod == rodzaj %}checked{% endif %}><span>{{ opis }}</span></label>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="pole">
+    <label for="ter-nazwa">Nazwa <span class="drobny">(opcjonalnie — inaczej nazwa rodzaju)</span></label>
+    <input id="ter-nazwa" name="nazwa" maxlength="100" value="{{ nazwa }}" autocomplete="off" placeholder="np. Opony zimowe, Rozrząd, Świeca">
+  </div>
+
+  <p class="drobny-12 tylko-oc panel-uwaga">OC i badanie: wpisz datę ważności. Po „Zrobione” następny termin to zawsze rok od dnia wykonania.</p>
+
+  <div class="dwie-kolumny bez-oc">
+    {% if p.licznik != 'BRAK' %}
+    <div class="pole">
+      <label for="ter-co-licznik">Co ile {{ p.jedn }}</label>
+      <input id="ter-co-licznik" name="co_licznik" inputmode="numeric" autocomplete="off" value="{{ co_licznik }}" placeholder="np. 15 000">
+    </div>
+    {% endif %}
+    <div class="pole">
+      <label for="ter-co-mies">{% if p.licznik != 'BRAK' %}albo co{% else %}Co{% endif %} ile miesięcy</label>
+      <input id="ter-co-mies" name="co_miesiecy" inputmode="numeric" autocomplete="off" value="{{ co_miesiecy }}" placeholder="np. 12">
+    </div>
+  </div>
+
+  <div class="dwie-kolumny">
+    <div class="pole">
+      <label for="ter-data"><span class="tylko-oc">Ważne do</span><span class="bez-oc">Następny — data</span></label>
+      <input id="ter-data" type="date" name="nastepny_data" value="{{ nastepny_data }}">
+    </div>
+    {% if p.licznik != 'BRAK' %}
+    <div class="pole bez-oc">
+      <label for="ter-licznik">albo przy ({{ p.jedn }})</label>
+      <input id="ter-licznik" name="nastepny_licznik" inputmode="numeric" autocomplete="off" value="{{ nastepny_licznik }}" placeholder="stan licznika">
+    </div>
+    {% endif %}
+  </div>
+  <span class="drobny-12 bez-oc">nowy termin bez daty — liczymy od dziś{% if p.licznik != 'BRAK' %} / od obecnego stanu licznika{% endif %}; po „Zrobione” — od wykonania</span>
+
+  {% if t %}
+  <label class="przelacznik-firmowe">
+    <input type="checkbox" name="aktywny" value="1" {% if aktywny %}checked{% endif %}>
+    <span>Aktywny — odznacz, gdy termin już nie dotyczy</span>
+  </label>
+  {% endif %}
+
+  <button type="submit" class="przycisk przycisk-pelny">{% if t %}Zapisz zmiany{% else %}Dodaj termin{% endif %}</button>
+  <button type="button" class="przycisk-anuluj" data-zamknij>Anuluj</button>
+</form>

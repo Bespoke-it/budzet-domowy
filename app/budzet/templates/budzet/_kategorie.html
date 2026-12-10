@@ -1,0 +1,47 @@
+{% load budzet_tags %}
+{% if komunikat %}<div class="komunikat komunikat-ok" role="status">{{ komunikat }}</div>{% endif %}
+{% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+<div class="przelacznik" role="radiogroup" aria-label="Rodzaj kategorii">
+  {% for kod, nazwa in rodzaje %}
+  <label><input type="radio" name="rodzaj" value="{{ kod }}" {% if kod == rodzaj %}checked{% endif %}
+                hx-get="{% url 'kategorie' %}" hx-target="#kategorie" hx-push-url="true" hx-trigger="change"><span>{{ nazwa }}</span></label>
+  {% endfor %}
+</div>
+
+<div class="kat-pasek">
+  <span class="drobny">{{ glowne|length|odmiana:"kategoria główna,kategorie główne,kategorii głównych" }} · {{ podkategorii|odmiana:"podkategoria,podkategorie,podkategorii" }}{% if wylaczonych %} · wyłączone {{ wylaczonych }}{% endif %}</span>
+  <button type="button" class="przycisk przycisk-obrys przycisk-maly" hx-get="{% url 'kategoria_nowa' %}?rodzaj={{ rodzaj }}" hx-target="#panel">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nowa główna</button>
+</div>
+
+{% for g in glowne %}
+<section class="sekcja" id="kategoria-{{ g.kategoria_id }}">
+  <div class="karta">
+    <div class="pozycja kat-glowna{% if not g.aktywna %} wylaczona{% endif %}{% if g.kategoria_id == wyroznij %} wyrozniona{% endif %}">
+      <div class="opis">
+        <span class="nazwa">{{ g.nazwa }}</span>
+        <span class="meta">{% if not g.aktywna %}<span class="tag">wyłączona</span>{% endif %}<span>{% if g.operacji %}{{ g.operacji|odmiana:"operacja,operacje,operacji" }}{% else %}bez operacji{% endif %}{% if g.pozycji_planu %} · w planie {{ g.pozycji_planu }}{% endif %}</span></span>
+      </div>
+      {% include "budzet/_kategoria_przyciski.html" with k=g %}
+    </div>
+    {% for p in g.pod %}
+    <div class="pozycja kat-pod{% if not p.aktywna %} wylaczona{% endif %}{% if p.kategoria_id == wyroznij %} wyrozniona{% endif %}" id="kategoria-{{ p.kategoria_id }}">
+      <div class="opis">
+        <span class="nazwa">{{ p.nazwa }}</span>
+        <span class="meta">{% if not p.aktywna %}<span class="tag">wyłączona</span>{% endif %}{% if p.rola_pojazdu %}<span class="tag tag-pojazd">Pojazdy: {{ p.rola_pojazdu }}</span>{% endif %}<span>{% if p.operacji %}{{ p.operacji|odmiana:"operacja,operacje,operacji" }}{% if p.ostatnio %} · ostatnio {{ p.ostatnio|date:"d.m.Y" }}{% endif %}{% else %}bez operacji{% endif %}</span>{% if p.pozycje_planu %}<span class="kat-plan">w planie: {{ p.pozycje_planu }}</span>{% endif %}</span>
+      </div>
+      {% include "budzet/_kategoria_przyciski.html" with k=p %}
+    </div>
+    {% empty %}
+    <div class="pusto">Bez podkategorii — dodaj co najmniej jedną, żeby ta kategoria była w Dodaj.</div>
+    {% endfor %}
+    <button type="button" class="kat-dodaj" hx-get="{% url 'kategoria_nowa' %}?rodzic={{ g.kategoria_id }}" hx-target="#panel">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Dodaj podkategorię</button>
+  </div>
+</section>
+{% empty %}
+<div class="karta"><div class="pusto">Brak kategorii tego rodzaju.</div></div>
+{% endfor %}
+
+<p class="podpowiedz">Strzałki ustawiają kolejność — taką samą widać w Dodaj. Wyłączona kategoria znika z Dodaj, ale jej operacje i historia zostają. Kategorii się nie usuwa.</p>

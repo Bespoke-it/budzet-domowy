@@ -1,0 +1,15 @@
+{% load budzet_tags %}
+{# Widok tabeli tych samych danych co wykres (dostępność; kolory serii bywają słabo kontrastowe). Zmienna: t #}
+<details class="wykres-tabela">
+  <summary>Tabela</summary>
+  <div class="tabela-przewijana">
+    <table>
+      <thead><tr>{% for n in t.naglowki %}<th scope="col">{{ n }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for w in t.wiersze %}
+        <tr>{% for c in w %}{% if forloop.first %}<th scope="row">{{ c }}</th>{% else %}<td class="liczba">{{ c|zl0:"bez" }}</td>{% endif %}{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>

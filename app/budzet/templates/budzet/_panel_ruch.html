@@ -1,0 +1,60 @@
+{% load budzet_tags %}
+{# Panel od dołu: wpłata / wypłata / odsetki / korekta na koncie oszczędnościowym #}
+<div class="panel-tlo" data-zamknij></div>
+<form class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-tytul"
+      hx-post="{% url 'ruch_zapisz' %}" hx-target="#oszczednosci" hx-disabled-elt="find button[type=submit]">
+  <input type="hidden" name="klucz" value="{{ klucz }}">
+  <h2 id="panel-tytul">{% if typ == 'WPLATA' %}Wpłata na oszczędności{% elif typ == 'WYPLATA' %}Wypłata z oszczędności{% elif typ == 'ODSETKI' %}Odsetki{% else %}Korekta salda{% endif %}</h2>
+  {% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+  <div class="przelacznik przelacznik-maly" role="radiogroup" aria-label="Rodzaj ruchu">
+    {% for kod, nazwa in typy %}
+      <label><input type="radio" name="typ" value="{{ kod }}" {% if kod == typ %}checked{% endif %}
+                    hx-get="{% url 'ruch_formularz' %}" hx-target="#panel" hx-include="closest form" hx-trigger="change"><span>{{ nazwa }}</span></label>
+    {% endfor %}
+  </div>
+
+  <fieldset class="pole">
+    <legend class="etykieta-pola">{% if typ == 'WPLATA' %}Na co{% elif typ == 'WYPLATA' %}Z czego{% else %}Które konto{% endif %}</legend>
+    <div class="pigulki">
+      {% for k in konta %}
+        <label class="pigulka-radio"><input type="radio" name="konto_id" value="{{ k.konto_id }}" {% if k.konto_id == konto_id %}checked{% endif %}><span>{{ k.nazwa }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  {% if typ == 'WPLATA' or typ == 'WYPLATA' %}
+  <fieldset class="pole">
+    <legend class="etykieta-pola">{% if typ == 'WPLATA' %}Skąd przelewasz{% else %}Dokąd trafia{% endif %}</legend>
+    <div class="pigulki">
+      {% for r in rachunki %}
+        <label class="pigulka-radio"><input type="radio" name="konto_powiazane_id" value="{{ r.konto_id }}" {% if r.konto_id == powiazane %}checked{% endif %}><span>{{ r.nazwa }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endif %}
+
+  <div class="pole">
+    <label for="kwota-panel">Kwota{% if typ == 'KOREKTA' %} (ze znakiem, np. −50){% endif %}</label>
+    <div class="kwota-wpis kwota-wpis-panel">
+      <input id="kwota-panel" name="kwota" inputmode="decimal" value="{{ kwota }}" placeholder="0,00" required autocomplete="off">
+      <span>zł</span>
+    </div>
+  </div>
+  <p class="drobny" style="margin: -6px 0 0">{% if typ == 'WPLATA' %}Wpłata to nie wydatek: w budżecie pokaże się jako odłożone w tym miesiącu.{% elif typ == 'WYPLATA' %}Wypłata zmniejsza saldo. Jeśli coś za nią kupisz, sam zakup dodaj jako zwykły wydatek.{% elif typ == 'ODSETKI' %}Odsetki zwiększają saldo konta.{% else %}Korekta wyrównuje saldo do stanu w banku.{% endif %}</p>
+
+  <details class="wiecej">
+    <summary>Data i opis</summary>
+    <div class="pole">
+      <label for="data-panel">Data</label>
+      <input id="data-panel" type="date" name="data" value="{{ data|date:'Y-m-d' }}">
+    </div>
+    <div class="pole">
+      <label for="opis-panel">Opis <span class="drobny">(opcjonalnie)</span></label>
+      <input id="opis-panel" name="opis" maxlength="400" value="{{ opis }}" placeholder="np. odłożone z premii">
+    </div>
+  </details>
+
+  <button type="submit" class="przycisk przycisk-pelny {% if typ == 'WPLATA' %}przycisk-wplata{% elif typ == 'WYPLATA' %}{% else %}przycisk-zielony{% endif %}">{% if typ == 'WPLATA' %}Zapisz wpłatę{% elif typ == 'WYPLATA' %}Zapisz wypłatę{% elif typ == 'ODSETKI' %}Zapisz odsetki{% else %}Zapisz korektę{% endif %}</button>
+  <button type="button" class="przycisk-anuluj" data-zamknij>Anuluj</button>
+</form>

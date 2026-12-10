@@ -1,0 +1,6 @@
+{# Podmenu Przeglądu: miesiąc / wykresy / podatki. Zmienna: podmenu (miesiac, wykresy, podatki) #}
+<nav class="podmenu" aria-label="Sekcje przeglądu">
+  <a href="{% url 'przeglad' %}" {% if podmenu == 'miesiac' %}aria-current="page"{% endif %}>Miesiąc</a>
+  <a href="{% url 'wykresy' %}" {% if podmenu == 'wykresy' %}aria-current="page"{% endif %}>Wykresy</a>
+  <a href="{% url 'podatki' %}" {% if podmenu == 'podatki' %}aria-current="page"{% endif %}>Podatki</a>
+</nav>

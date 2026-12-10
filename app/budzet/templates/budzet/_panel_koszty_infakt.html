@@ -1,0 +1,17 @@
+{# Panel od dołu: koszty z inFakt z pojazdem i odliczeniem VAT (infakt_ekran.koszty) #}
+<div class="panel-tlo" data-zamknij></div>
+<div class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-tytul">
+  <div class="panel-naglowek">
+    <h2 id="panel-tytul">Pojazdy w kosztach z inFakt</h2>
+    <p class="drobny">Ostatnie {{ dni }} dni. Pojazd decyduje o odliczeniu VAT (Fiat, Bus 50%, Motocykl 100%) — jak w rejestrze VAT.
+      Na górze koszty z pojazdem z inFakt, którego numeru jeszcze nie znamy (wpisz go w „Ustaw”).</p>
+  </div>
+  {% if koszty %}
+  <div class="karta">
+    {% for c in koszty %}{% include "budzet/_koszt_infakt.html" %}{% endfor %}
+  </div>
+  {% else %}
+  <div class="pusto">Brak kosztów z inFakt z ostatnich {{ dni }} dni.</div>
+  {% endif %}
+  <button type="button" class="przycisk-anuluj" data-zamknij>Zamknij</button>
+</div>

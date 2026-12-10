@@ -1,0 +1,6 @@
+{# Ikona rodzaju pojazdu. Zmienne: rodzaj (SAMOCHOD / MOTOCYKL / MASZYNA), duza (opcjonalnie) #}
+<span class="pojazd-ikona{% if duza %} pojazd-ikona-duza{% endif %}" aria-hidden="true">
+{% if rodzaj == 'MOTOCYKL' %}<svg viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L10 10h5l3.5 6.5"/><path d="M14 10l-1.5-3H10"/><path d="M10 10H6.5"/></svg>
+{% elif rodzaj == 'MASZYNA' %}<svg viewBox="0 0 24 24"><rect x="4" y="9" width="13" height="9" rx="1.5"/><path d="M8 9V6h6v3"/><path d="M17 12h3v4h-3"/><path d="M4 13H2"/></svg>
+{% else %}<svg viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><path d="M3 12h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/></svg>{% endif %}
+</span>

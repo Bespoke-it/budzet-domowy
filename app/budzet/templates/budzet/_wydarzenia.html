@@ -1,0 +1,32 @@
+{% load budzet_tags %}
+{% if komunikat %}<div class="komunikat komunikat-ok" role="status">{{ komunikat }}</div>{% endif %}
+{% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+
+<div class="kat-pasek">
+  <a class="drobny" href="{% url 'wykresy' %}">← Wykresy</a>
+  <button type="button" class="przycisk przycisk-obrys przycisk-maly" hx-get="{% url 'wydarzenie_nowe' %}" hx-target="#panel">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nowe wydarzenie</button>
+</div>
+
+{% for r in lata %}
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>{{ r.rok }}</h2><span class="drobny liczba">{{ r.koszt|zl0 }}</span></div>
+  <div class="karta">
+  {% for w in r.wydarzenia %}
+    <div class="pozycja{% if not w.aktywne %} wylaczona{% endif %}{% if w.wydarzenie_id == wyroznij %} wyrozniona{% endif %}" id="wydarzenie-{{ w.wydarzenie_id }}">
+      <div class="opis">
+        <span class="nazwa">{{ w.nazwa }}</span>
+        <span class="meta"><span class="tag">{{ w.typ_nazwa }}</span>{% if not w.aktywne %}<span class="tag">wyłączone</span>{% endif %}<span>{{ w.data_od|date:"d.m.Y" }}{% if w.data_do != w.data_od %} – {{ w.data_do|date:"d.m.Y" }}{% endif %}</span><span>{% if w.liczba_operacji %}{{ w.liczba_operacji|odmiana:"operacja,operacje,operacji" }}{% else %}bez operacji{% endif %}</span></span>
+      </div>
+      <strong class="liczba">{{ w.koszt_lacznie|zl0 }}</strong>
+      <button type="button" class="ikona-btn waska" hx-get="{% url 'wydarzenie_edycja' w.wydarzenie_id %}" hx-target="#panel"
+              aria-label="Zmień: {{ w.nazwa }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% empty %}
+<div class="karta"><div class="pusto">Brak wydarzeń. Dodaj pierwsze (np. wakacje) i wybieraj je przy wydatkach.</div></div>
+{% endfor %}
+
+<p class="podpowiedz">Wydarzenie przypisujesz do wydatku w zakładce Dodaj. Wyłączone znika z listy w Dodaj, ale jego wydatki zostają. Wydarzeń się nie usuwa.</p>

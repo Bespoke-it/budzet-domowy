@@ -1,0 +1,17 @@
+{% load budzet_tags %}
+{% if p %}
+<div class="podglad">
+  {% if f.firmowe %}
+    <div class="podglad-wiersz"><span>Netto</span><span class="liczba">{{ p.netto|zl }}</span></div>
+    <div class="podglad-wiersz"><span>VAT {{ f.stawka }}%</span><span class="liczba">{{ p.vat|zl }}</span></div>
+    <div class="podglad-wiersz"><span>Brutto</span><span class="liczba">{{ p.brutto|zl }}</span></div>
+    {% if f.rodzaj == 'WYDATEK' %}
+      <div class="podglad-wiersz"><span>VAT do odliczenia ({{ f.odliczenie|default:100 }}%)</span><span class="liczba">{{ p.odliczony|zl }}</span></div>
+    {% endif %}
+  {% endif %}
+  <div class="podglad-wiersz podglad-suma"><span>W budżecie</span><strong class="liczba">{{ p.budzet|zl }}</strong></div>
+  {% if termin_karty %}
+    <div class="podglad-wiersz"><span>Spłata karty do</span><strong>{{ termin_karty|date:"d.m.Y" }}</strong></div>
+  {% endif %}
+</div>
+{% endif %}

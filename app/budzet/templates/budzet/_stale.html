@@ -1,0 +1,46 @@
+{% load budzet_tags %}
+<div class="sekcja">
+{% include "budzet/_miesiac.html" %}
+{% if komunikat %}<div class="komunikat komunikat-ok" role="status">{{ komunikat }}</div>{% endif %}
+{% if blad %}<div class="komunikat komunikat-blad" role="alert">{{ blad }}</div>{% endif %}
+</div>
+
+<div class="podsumowanie">
+  <div class="podsumowanie-gora">
+    <span class="podsumowanie-tytul">Opłaty: zapłacone {{ p.zaplaconych }} z {{ p.oplat }}</span>
+    <span class="drobny">{{ p.pct }}%</span>
+  </div>
+  <div class="pasek"><div style="width: {{ p.pct }}%"></div></div>
+  <div class="podsumowanie-kwoty">
+    <span><span class="drobny">Zapłacono</span><strong class="liczba">{{ p.zaplacono|zl }}</strong></span>
+    <span class="prawa"><span class="drobny">Zostało w tym miesiącu</span><strong class="liczba">{{ p.zostalo|zl }}</strong></span>
+  </div>
+  {% if p.wplywow %}
+  <div class="podsumowanie-dol">
+    <span class="drobny">Wpływy otrzymane {{ p.otrzymanych }} z {{ p.wplywow }}</span>
+    <strong class="liczba jasny-plus">+{{ p.otrzymano|zl }}</strong>
+  </div>
+  {% endif %}
+</div>
+
+<p class="podpowiedz">Kliknij kwotę, żeby oznaczyć jako zapłacone lub otrzymane. Ołówek zmienia kwotę. Pozycje co 2 lub 12 miesięcy pokazują się tylko w miesiącu płatności.</p>
+
+{% for g in grupy %}
+<section class="sekcja">
+  <div class="sekcja-gora"><h2>{{ g.nazwa }}</h2><span class="drobny liczba">{{ g.suma|zl }}</span></div>
+  <div class="karta">
+  {% for t in g.pozycje %}
+    <div class="pozycja" id="termin-{{ t.harmonogram_id }}">
+      <div class="opis">
+        <span class="nazwa">{{ t.nazwa }}</span>
+        <span class="meta">{% if t.meta %}<span>{{ t.meta }}</span>{% endif %}<span class="{{ t.stan_klasa }}">{{ t.stan_tekst }}</span>{% if t.czy_firmowe %}<span class="tag">firmowe</span>{% endif %}{% if t.czy_szacunkowa and t.status == 'DO_ZAPLATY' %}<span class="tag tag-uwaga">szacunkowo</span>{% endif %}</span>
+      </div>
+      {% include "budzet/_kwota_przycisk.html" %}
+      {% include "budzet/_olowek.html" %}
+    </div>
+  {% endfor %}
+  </div>
+</section>
+{% empty %}
+<div class="karta"><div class="pusto">Brak stałych pozycji w tym miesiącu.</div></div>
+{% endfor %}

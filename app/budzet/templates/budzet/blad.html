@@ -1,0 +1,7 @@
+{% extends "budzet/base.html" %}
+{% block tytul %}Błąd{% endblock %}
+{% block tresc %}
+<h1>{% if brak_polaczenia %}Brak połączenia z bazą{% else %}Coś poszło nie tak{% endif %}</h1>
+{% include "budzet/_blad.html" %}
+<a href="{{ request.path }}" class="drobny">Spróbuj ponownie</a>
+{% endblock %}

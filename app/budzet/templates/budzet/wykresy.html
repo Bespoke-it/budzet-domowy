@@ -1,0 +1,11 @@
+{% extends "budzet/base.html" %}
+{% load static %}
+{% block tytul %}Wykresy{% endblock %}
+{% block tresc %}
+<h1>Wykresy</h1>
+{% include "budzet/_przegladnav.html" with podmenu="wykresy" %}
+{# Chart.js i rysowanie: pliki lokalne (bez CDN); _wykresy.html wywołuje rysujWykresy() po każdej podmianie treści #}
+<script src="{% static 'budzet/chart.min.js' %}"></script>
+<script src="{% static 'budzet/wykresy.js' %}"></script>
+<div id="zawartosc">{% include "budzet/_wykresy.html" %}</div>
+{% endblock %}

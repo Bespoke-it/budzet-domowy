@@ -1,0 +1,7 @@
+{% extends "budzet/base.html" %}
+{% block tytul %}Brak dostępu{% endblock %}
+{% block tresc %}
+<h1>Brak dostępu</h1>
+<div class="komunikat komunikat-info">Ten ekran jest tylko dla administratora budżetu.</div>
+<a href="{% url 'przeglad' %}" class="drobny">Wróć do Przeglądu</a>
+{% endblock %}

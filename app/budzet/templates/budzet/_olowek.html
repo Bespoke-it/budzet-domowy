@@ -1,0 +1,7 @@
+{# Ołówek: zmiana kwoty / daty / karty w panelu od dołu — tylko dla terminu do zapłaty. Zmienne: t, m #}
+{% if t.status == 'DO_ZAPLATY' %}
+<button type="button" class="ikona-btn" hx-get="{% url 'termin_edycja' t.harmonogram_id %}?m={{ m }}" hx-target="#panel"
+        aria-label="Zmień kwotę: {{ t.nazwa }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></button>
+{% else %}
+<span class="ikona-btn" aria-hidden="true"></span>
+{% endif %}

@@ -1,0 +1,7 @@
+{% extends "budzet/base.html" %}
+{% block tytul %}Przegląd{% endblock %}
+{% block tresc %}
+<h1>Przegląd miesiąca</h1>
+{% include "budzet/_przegladnav.html" with podmenu="miesiac" %}
+<div id="zawartosc">{% include "budzet/_przeglad.html" %}</div>
+{% endblock %}

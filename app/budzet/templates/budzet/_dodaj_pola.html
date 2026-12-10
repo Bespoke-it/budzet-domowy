@@ -1,0 +1,241 @@
+{# Pola formularza. Zmiana pola sterującego (hx-get) przerysowuje cały ten blok. #}
+<div id="pola" class="pola" hx-target="#pola" hx-swap="outerHTML" hx-include="#formularz">
+  <input type="hidden" name="klucz" value="{{ f.klucz }}">
+
+  <div class="przelacznik" role="radiogroup" aria-label="Rodzaj">
+    <label><input type="radio" name="rodzaj" value="WYDATEK" {% if f.rodzaj == 'WYDATEK' %}checked{% endif %}
+                  hx-get="{% url 'dodaj_pola' %}" hx-vals='{"zmiana": "rodzaj"}'><span>Wydatek</span></label>
+    <label><input type="radio" name="rodzaj" value="PRZYCHOD" {% if f.rodzaj == 'PRZYCHOD' %}checked{% endif %}
+                  hx-get="{% url 'dodaj_pola' %}" hx-vals='{"zmiana": "rodzaj"}'><span>Przychód</span></label>
+  </div>
+
+  <div class="pole pole-kwota">
+    <label for="kwota">{% if f.firmowe %}Kwota {{ f.tryb }}{% else %}Kwota{% endif %}</label>
+    <div class="kwota-wpis">
+      <input id="kwota" name="kwota" inputmode="decimal" placeholder="0,00" value="{{ f.kwota }}" required
+             hx-get="{% url 'dodaj_podglad' %}" hx-target="#podglad" hx-swap="innerHTML" hx-trigger="input changed delay:350ms">
+      <span>zł</span>
+    </div>
+  </div>
+  <div id="podglad">{% include "budzet/_dodaj_podglad.html" %}</div>
+
+  <div class="pole">
+    <label for="kategoria">Kategoria</label>
+    {% if ostatnie_kategorie %}
+    <div class="pigulki" aria-label="Ostatnio używane">
+      {% for k in ostatnie_kategorie %}
+        <button type="button" class="pigulka{% if k.kategoria_id == f.kategoria_id %} wybrana{% endif %}"
+                onclick="var s=document.getElementById('kategoria');s.value='{{ k.kategoria_id }}';s.dispatchEvent(new Event('change',{bubbles:true}));document.querySelectorAll('.pigulki .pigulka').forEach(function(b){b.classList.remove('wybrana')});this.classList.add('wybrana');">{{ k.kategoria }}</button>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <select id="kategoria" name="kategoria_id" required>
+      <option value="">— wybierz —</option>
+      {% regroup kategorie by kategoria_glowna as grupy %}
+      {% for g in grupy %}
+        <optgroup label="{{ g.grouper }}">
+          {% for k in g.list %}<option value="{{ k.kategoria_id }}" {% if k.kategoria_id == f.kategoria_id %}selected{% endif %}{% if k.kategoria_id in kategorie_pojazdu %} data-pojazd="1"{% endif %}>{{ k.nazwa }}</option>{% endfor %}
+        </optgroup>
+      {% endfor %}
+    </select>
+    {% if pojazdy and kategorie_pojazdu %}
+    <div class="podpowiedz-pojazd" id="podpowiedz-pojazd" hidden>
+      <span class="drobny-13">Którego pojazdu to dotyczy? Bez pojazdu wydatek nie policzy się w zakładce Pojazdy.</span>
+      <div class="pigulki">{% for o in pojazdy %}<button type="button" class="pigulka" data-obiekt="{{ o.obiekt_id }}">{{ o.nazwa }}</button>{% endfor %}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="dwie-kolumny">
+    <div class="pole">
+      <label for="data">Data</label>
+      <input id="data" type="date" name="data" value="{{ f.data|date:'Y-m-d' }}" required hx-get="{% url 'dodaj_podglad' %}" hx-target="#podglad" hx-swap="innerHTML">
+    </div>
+    <div class="pole">
+      <label for="osoba">{% if f.rodzaj == 'WYDATEK' %}Kto płacił{% else %}Czyj wpływ{% endif %}</label>
+      <select id="osoba" name="osoba_id" hx-get="{% url 'dodaj_pola' %}" hx-vals='{"zmiana": "osoba"}'>
+        {% for o in osoby %}<option value="{{ o.osoba_id }}" {% if o.osoba_id == f.osoba_id %}selected{% endif %}>{{ o.imie }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+
+  {% if f.rodzaj == 'WYDATEK' %}
+  <fieldset class="pole">
+    <legend>Czym</legend>
+    <div class="pigulki">
+      {% for z in zrodla %}
+        <label class="pigulka-radio"><input type="radio" name="zrodlo_id" value="{{ z.zrodlo_id }}" {% if z.wybrane %}checked{% endif %} hx-get="{% url 'dodaj_podglad' %}" hx-target="#podglad" hx-swap="innerHTML">
+          <span>{{ z.nazwa }}{% if z.typ == 'KREDYTOWA' %} <small>kredytowa</small>{% endif %}</span></label>
+      {% empty %}
+        <span class="drobny">Ta osoba nie ma kart ani gotówki w bazie.</span>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% else %}
+  <div class="pole">
+    <label for="konto">Na konto</label>
+    <select id="konto" name="konto_id">
+      {% for k in konta %}<option value="{{ k.konto_id }}" {% if k.konto_id == f.konto_id %}selected{% endif %}>{{ k.nazwa }}</option>{% endfor %}
+    </select>
+  </div>
+  {% endif %}
+
+  <div class="pole">
+    <label for="obiekt">Czego dotyczy <span class="drobny">(opcjonalnie)</span></label>
+    <select id="obiekt" name="obiekt_id" hx-get="{% url 'dodaj_pola' %}" hx-vals='{"zmiana": "obiekt"}'>
+      <option value="">— nie dotyczy —</option>
+      {% for o in obiekty %}<option value="{{ o.obiekt_id }}" {% if o.obiekt_id == f.obiekt_id %}selected{% endif %}{% if o.typ == 'POJAZD' %} data-pojazd="1"{% endif %}>{{ o.nazwa }}</option>{% endfor %}
+    </select>
+  </div>
+
+  {% if f.rodzaj == 'WYDATEK' and wydarzenia or f.rodzaj == 'WYDATEK' and moze_wydarzenia %}
+  <div class="pole" id="pole-wydarzenie">
+    <div class="etykieta-z-akcja">
+      <label for="wydarzenie">Wydarzenie <span class="drobny">(opcjonalnie — wakacje, święta…)</span></label>
+      {% if moze_wydarzenia %}<button type="button" class="przycisk-link" hx-get="{% url 'wydarzenie_nowe' %}?z=dodaj" hx-include="#data"
+              hx-target="#panel" hx-swap="innerHTML">+ nowe wydarzenie</button>{% endif %}
+    </div>
+    <select id="wydarzenie" name="wydarzenie_id">
+      <option value="">— bez wydarzenia —</option>
+      {% for w in wydarzenia %}<option value="{{ w.wydarzenie_id }}" data-nazwa="{{ w.nazwa }}" data-od="{{ w.data_od|date:'Y-m-d' }}" data-do="{{ w.data_do|date:'Y-m-d' }}" {% if w.wydarzenie_id == f.wydarzenie_id %}selected{% endif %}>{{ w.nazwa }} ({{ w.data_od|date:"d.m" }}{% if w.data_do != w.data_od %}–{{ w.data_do|date:"d.m" }}{% endif %})</option>{% endfor %}
+    </select>
+    <button type="button" class="pigulka" id="podpowiedz-wydarzenie" hidden></button>
+    <button type="button" id="odswiez-pola" hidden hx-get="{% url 'dodaj_pola' %}" tabindex="-1" aria-hidden="true"></button>
+  </div>
+  {% endif %}
+
+  <label class="przelacznik-firmowe">
+    <input type="checkbox" name="firmowe" value="1" {% if f.firmowe %}checked{% endif %}
+           hx-get="{% url 'dodaj_pola' %}" hx-vals='{"zmiana": "firmowe"}'>
+    <span>{% if f.rodzaj == 'WYDATEK' %}Wydatek firmowy (netto + VAT){% else %}Przychód firmowy (faktura){% endif %}</span>
+  </label>
+
+  {% if f.firmowe %}
+  <div class="firmowe">
+    <div class="dwie-kolumny">
+      <div class="pole">
+        <label for="firma">Firma</label>
+        <select id="firma" name="firma_id" hx-get="{% url 'dodaj_podglad' %}" hx-target="#podglad" hx-swap="innerHTML">
+          {% for x in firmy %}<option value="{{ x.firma_id }}" {% if x.firma_id == f.firma_id %}selected{% endif %}>{{ x.nazwa }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="pole">
+        <label for="stawka">Stawka VAT</label>
+        <select id="stawka" name="stawka" hx-get="{% url 'dodaj_podglad' %}" hx-target="#podglad" hx-swap="innerHTML">
+          {% for s in stawki %}<option value="{{ s }}" {% if s == f.stawka %}selected{% endif %}>{{ s }}%</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <fieldset class="pole">
+      <legend>Wpisana kwota to</legend>
+      <div class="przelacznik przelacznik-maly">
+        <label><input type="radio" name="tryb" value="netto" {% if f.tryb == 'netto' %}checked{% endif %}
+                      hx-get="{% url 'dodaj_pola' %}"><span>netto</span></label>
+        <label><input type="radio" name="tryb" value="brutto" {% if f.tryb == 'brutto' %}checked{% endif %}
+                      hx-get="{% url 'dodaj_pola' %}"><span>brutto</span></label>
+      </div>
+    </fieldset>
+    {% if f.rodzaj == 'WYDATEK' %}
+    <fieldset class="pole">
+      <legend>Odliczenie VAT</legend>
+      <div class="przelacznik przelacznik-maly">
+        {% for o in odliczenia %}
+          <label><input type="radio" name="odliczenie" value="{{ o }}" {% if o == f.odliczenie %}checked{% endif %} hx-get="{% url 'dodaj_podglad' %}" hx-target="#podglad" hx-swap="innerHTML"><span>{{ o }}%</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <details class="wiecej" {% if f.opis or f.nr_dokumentu or f.kontrahent_id or f.odbiorca_id %}open{% endif %}>
+    <summary>Więcej szczegółów</summary>
+    <div class="pole">
+      <label for="opis">Opis</label>
+      <input id="opis" name="opis" maxlength="400" value="{{ f.opis }}" placeholder="np. Lidl, prezent dla…">
+    </div>
+    <div class="dwie-kolumny">
+      <div class="pole">
+        <label for="odbiorca">Dla kogo</label>
+        <select id="odbiorca" name="odbiorca_id">
+          <option value="">—</option>
+          {% for o in osoby %}<option value="{{ o.osoba_id }}" {% if o.osoba_id == f.odbiorca_id %}selected{% endif %}>{{ o.imie }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="pole">
+        <label for="kontrahent">Kontrahent</label>
+        <select id="kontrahent" name="kontrahent_id">
+          <option value="">—</option>
+          {% for k in kontrahenci %}<option value="{{ k.kontrahent_id }}" {% if k.kontrahent_id == f.kontrahent_id %}selected{% endif %}>{{ k.nazwa }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="pole">
+      <label for="nr">Nr dokumentu</label>
+      <input id="nr" name="nr_dokumentu" maxlength="50" value="{{ f.nr_dokumentu }}" placeholder="np. FV 12/2027">
+    </div>
+  </details>
+</div>
+
+{# Podpowiedź wydarzenia po dacie: tylko sugestia (przycisk), nic nie przypisuje samo #}
+<script>
+(function () {
+  function sprawdz() {
+    var d = document.getElementById("data"), s = document.getElementById("wydarzenie"), p = document.getElementById("podpowiedz-wydarzenie");
+    if (!d || !s || !p) { return; }
+    p.hidden = true;
+    if (s.value) { return; }
+    for (var i = 0; i < s.options.length; i++) {
+      var o = s.options[i];
+      if (o.dataset.od && d.value >= o.dataset.od && d.value <= o.dataset.do) {
+        p.textContent = "Pasuje do wydarzenia: " + o.dataset.nazwa + " — przypisz";
+        p.dataset.wartosc = o.value; p.hidden = false; return;
+      }
+    }
+  }
+  if (!window.__podpowiedzWydarzenia) {
+    window.__podpowiedzWydarzenia = true;
+    ["input", "change"].forEach(function (z) {
+      document.addEventListener(z, function (e) { if (e.target.id === "data" || e.target.id === "wydarzenie") { sprawdz(); } });
+    });
+    document.addEventListener("click", function (e) {
+      var p = e.target.closest ? e.target.closest("#podpowiedz-wydarzenie") : null;
+      if (p) { document.getElementById("wydarzenie").value = p.dataset.wartosc; sprawdz(); }
+    });
+    document.addEventListener("htmx:afterSettle", sprawdz);
+    // nowe wydarzenie z panelu (wydarzenia.zapisz, z=dodaj): wybierz je i przerysuj pola z tym, co wpisano
+    document.addEventListener("wydarzenieDodane", function (e) {
+      var s = document.getElementById("wydarzenie"), b = document.getElementById("odswiez-pola");
+      if (!s || !b || !e.detail || !e.detail.wydarzenie_id) { return; }
+      var o = document.createElement("option");
+      o.value = String(e.detail.wydarzenie_id);
+      s.appendChild(o);
+      s.value = o.value;
+      htmx.trigger(b, "click");
+    });
+  }
+  sprawdz();
+})();
+{# Kategoria pojazdu (paliwo, serwis, przegląd) bez pojazdu w „Czego dotyczy” → pigułki pojazdów; klik ustawia obiekt #}
+(function () {
+  function sprawdzPojazd() {
+    var k = document.getElementById("kategoria"), o = document.getElementById("obiekt"), p = document.getElementById("podpowiedz-pojazd");
+    if (!k || !o || !p) { return; }
+    var kat = k.options[k.selectedIndex], ob = o.options[o.selectedIndex];
+    p.hidden = !(kat && kat.dataset.pojazd && !(ob && ob.dataset.pojazd));
+  }
+  if (!window.__podpowiedzPojazdu) {
+    window.__podpowiedzPojazdu = true;
+    document.addEventListener("change", function (e) { if (e.target.id === "kategoria" || e.target.id === "obiekt") { sprawdzPojazd(); } });
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("#podpowiedz-pojazd [data-obiekt]") : null;
+      if (!b) { return; }
+      var o = document.getElementById("obiekt");
+      o.value = b.dataset.obiekt;
+      o.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    document.addEventListener("htmx:afterSettle", sprawdzPojazd);
+  }
+  sprawdzPojazd();
+})();
+</script>

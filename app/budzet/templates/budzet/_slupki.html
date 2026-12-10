@@ -1,0 +1,4 @@
+{# Słupki 12 miesięcy. Zmienne: slupki (lbl, h, pusty, biezacy), opis (dla czytników), niskie (opcjonalnie) #}
+<div class="slupki{% if niskie %} slupki-niskie{% endif %}" role="img" aria-label="{{ opis }}">
+  {% for s in slupki %}<div class="slupek{% if s.pusty %} pusty{% endif %}{% if s.biezacy %} biezacy{% endif %}"><div style="height: {{ s.h }}px"></div><span>{{ s.lbl }}</span></div>{% endfor %}
+</div>
