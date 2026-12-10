@@ -1,0 +1,680 @@
+/* Budżet domowy — wygląd z prototypu (telefon w pierwszej kolejności) */
+:root {
+  --tlo: #F4F5F7;
+  --karta: #FFFFFF;
+  --tekst: #1F2328;
+  --tekst-2: #59636E;
+  --linia: #DDE1E6;
+  --linia-2: #EEF0F2;
+  --glowny: #1F3A5F;
+  --glowny-tekst: #FFFFFF;
+  --glowny-2: #C9D5E3;
+  --ok: #15803D;
+  --ok-tlo: #DCFCE7;
+  --uwaga: #B45309;
+  --uwaga-tlo: #FFF7ED;
+  --blad: #B91C1C;
+  --blad-tlo: #FEE2E2;
+  --szary-tlo: #E4E8ED;
+  --cien: 0 1px 2px rgba(31, 35, 40, .06);
+  --ramka-btn: #CBD2D9;
+  --zapl-tlo: #DCFCE7; --zapl-ramka: #16A34A; --zapl-tekst: #14532D;
+  --zielony: #15803D; --zielony-2: #166534;
+  --pasek-ok: #4ADE80; --plus-jasny: #86EFAC;
+  --tekst-3: #3D444D;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tlo: #0F1419; --karta: #171D24; --tekst: #E6EDF3; --tekst-2: #9AA5B1;
+    --linia: #2A323C; --linia-2: #212932; --glowny: #24476F; --glowny-2: #B7C7DA;
+    --ok: #4ADE80; --ok-tlo: #12301F; --uwaga: #F5A524; --uwaga-tlo: #2E2210;
+    --blad: #F87171; --blad-tlo: #3A1414; --szary-tlo: #232B35; --cien: none;
+    --ramka-btn: #3A4450; --zapl-tlo: #12301F; --zapl-ramka: #22C55E; --zapl-tekst: #86EFAC;
+    --zielony: #16A34A; --zielony-2: #15803D; --tekst-3: #C3CCD5;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--tlo); color: var(--tekst);
+  font: 16px/1.4 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+a { color: var(--glowny); }
+@media (prefers-color-scheme: dark) { a { color: var(--glowny-2); } }
+h1 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; }
+h2 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
+.liczba { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.drobny { font-size: 13px; line-height: 18px; color: var(--tekst-2); }
+
+/* --- nagłówek i treść --- */
+.gora {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  max-width: 640px; margin: 0 auto; padding: 16px 16px 4px;
+}
+.gora .kto { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--tekst-2); }
+.gora form { margin: 0; }
+.przycisk-tekst { border: 0; background: none; color: var(--tekst-2); font: inherit; font-size: 13px; padding: 6px 4px; cursor: pointer; text-decoration: underline; }
+main { max-width: 640px; margin: 0 auto; padding: 8px 16px 24px; display: flex; flex-direction: column; gap: 20px; }
+#zawartosc { display: flex; flex-direction: column; gap: 20px; }
+.etykieta { font-size: 12px; font-weight: 500; padding: 3px 8px; border-radius: 6px; background: var(--szary-tlo); color: var(--tekst-2); }
+
+/* --- wybór miesiąca --- */
+.miesiac {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--karta); border: 1px solid var(--linia); border-radius: 12px; padding: 0 4px;
+}
+.miesiac a {
+  width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--tekst); text-decoration: none; font-size: 22px; border-radius: 10px;
+}
+.miesiac svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.miesiac a:active { background: var(--linia-2); }
+.miesiac span { font-weight: 600; }
+.htmx-request .miesiac span, .htmx-request.miesiac span { opacity: .5; }
+
+/* --- karty i listy --- */
+.karta { background: var(--karta); border: 1px solid var(--linia); border-radius: 14px; box-shadow: var(--cien); overflow: hidden; }
+.karta-glowna { background: var(--glowny); color: var(--glowny-tekst); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.karta-glowna .drobny { color: var(--glowny-2); }
+.siatka { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.siatka .wartosc { font-size: 18px; font-weight: 600; }
+.siatka .duza { font-size: 24px; }
+.sekcja { display: flex; flex-direction: column; gap: 8px; }
+.sekcja-gora { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.wiersz { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--linia-2); }
+.wiersz:first-child { border-top: 0; }
+.wiersz .opis { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wiersz .nazwa { font-weight: 600; overflow-wrap: anywhere; }
+.wiersz .kwota { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.wiersz .kwota strong { font-weight: 600; }
+.wiersz .kwota .drobny { white-space: nowrap; }
+.pusto { padding: 16px 14px; color: var(--tekst-2); font-size: 14px; }
+.pasek { height: 8px; background: rgba(255, 255, 255, .22); border-radius: 999px; overflow: hidden; }
+.pasek div { height: 8px; background: #4ADE80; border-radius: 999px; }
+.pasek-jasny { background: var(--linia-2); }
+.pasek-jasny div { background: var(--glowny); }
+.pasek-jasny div.przekroczony { background: var(--blad); }
+.pasek-budzet div { background: var(--ok); }
+.pasek-budzet div.blisko { background: var(--uwaga); }
+.pasek-budzet div.przekroczony { background: var(--blad); }
+
+/* --- statusy --- */
+.status { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.status-ok { background: var(--ok-tlo); color: var(--ok); }
+.status-otwarty { background: var(--szary-tlo); color: var(--tekst-2); }
+.status-zalegly { background: var(--blad-tlo); color: var(--blad); }
+.status-pominiety { background: var(--szary-tlo); color: var(--tekst-2); text-decoration: line-through; }
+.szac { color: var(--uwaga); font-weight: 600; }
+.minus { color: var(--blad); }
+.plus { color: var(--ok); }
+
+/* --- komunikaty --- */
+.komunikat { border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+.komunikat-blad { background: var(--blad-tlo); color: var(--blad); }
+.komunikat-info { background: var(--uwaga-tlo); color: var(--uwaga); }
+
+/* --- formularze --- */
+.pole { display: flex; flex-direction: column; gap: 6px; }
+.pole label { font-size: 14px; font-weight: 500; }
+.pole input {
+  font: inherit; padding: 12px; border: 1px solid var(--linia); border-radius: 10px;
+  background: var(--karta); color: var(--tekst); min-height: 48px;
+}
+.przycisk {
+  font: inherit; font-weight: 600; min-height: 48px; border: 0; border-radius: 12px;
+  background: var(--glowny); color: var(--glowny-tekst); padding: 0 20px; cursor: pointer;
+}
+
+/* --- dolne menu --- */
+.menu {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  background: var(--karta); border-top: 1px solid var(--linia);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.menu ul { list-style: none; margin: 0 auto; padding: 0; max-width: 640px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.menu a {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 10px;
+  font-size: 11px; font-weight: 500; color: var(--tekst-2); text-decoration: none;
+}
+.menu svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.menu a[aria-current="page"] { color: var(--glowny); font-weight: 600; }
+@media (prefers-color-scheme: dark) { .menu a[aria-current="page"] { color: var(--glowny-2); } }
+
+/* --- logowanie --- */
+.logowanie { max-width: 380px; margin: 12vh auto 0; padding: 0 16px; display: flex; flex-direction: column; gap: 20px; }
+.logowanie form { display: flex; flex-direction: column; gap: 14px; }
+
+/* --- ekran Dodaj --- */
+.komunikat-ok { background: var(--ok-tlo); color: var(--ok); }
+#dodaj { display: flex; flex-direction: column; gap: 16px; }
+#formularz { display: flex; flex-direction: column; gap: 16px; }
+.pola { display: flex; flex-direction: column; gap: 16px; }
+fieldset.pole { border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset.pole legend { font-size: 14px; font-weight: 500; padding: 0; margin-bottom: 6px; }
+.pole select {
+  font: inherit; padding: 0 12px; border: 1px solid var(--linia); border-radius: 10px;
+  background: var(--karta); color: var(--tekst); min-height: 48px; width: 100%;
+}
+.pole input { width: 100%; }
+.dwie-kolumny { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dwie-kolumny > * { min-width: 0; }
+
+.przelacznik { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px;
+  background: var(--szary-tlo); border-radius: 12px; }
+.przelacznik label { position: relative; }
+.przelacznik input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.przelacznik span { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 9px;
+  font-weight: 600; color: var(--tekst-2); }
+.przelacznik input:checked + span { background: var(--karta); color: var(--tekst); box-shadow: var(--cien); }
+.przelacznik input:focus-visible + span { outline: 2px solid var(--glowny); }
+.przelacznik-maly span { min-height: 38px; font-size: 14px; }
+
+.kwota-wpis { display: flex; align-items: center; gap: 8px; background: var(--karta); border: 1px solid var(--linia);
+  border-radius: 12px; padding: 0 14px; }
+.kwota-wpis input { border: 0; padding: 10px 0; font-size: 32px; font-weight: 600; min-height: 64px;
+  font-variant-numeric: tabular-nums; background: transparent; outline: none; }
+.kwota-wpis span { font-size: 20px; color: var(--tekst-2); }
+.kwota-wpis:focus-within { border-color: var(--glowny); }
+
+.pigulki { display: flex; flex-wrap: wrap; gap: 8px; }
+.pigulka, .pigulka-radio span {
+  font: inherit; font-size: 14px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--linia);
+  background: var(--karta); color: var(--tekst); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.pigulka.wybrana, .pigulka-radio input:checked + span { background: var(--glowny); color: var(--glowny-tekst); border-color: var(--glowny); }
+.pigulka-radio { position: relative; }
+.pigulka-radio input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.pigulka-radio small { font-size: 11px; opacity: .8; }
+.pigulka-radio input:focus-visible + span { outline: 2px solid var(--glowny); outline-offset: 2px; }
+
+.przelacznik-firmowe { display: flex; align-items: center; gap: 10px; font-weight: 500; cursor: pointer; }
+.przelacznik-firmowe input { width: 22px; height: 22px; accent-color: var(--glowny); margin: 0; }
+.firmowe { display: flex; flex-direction: column; gap: 14px; padding: 14px; border: 1px solid var(--linia);
+  border-radius: 14px; background: var(--karta); }
+
+.wiecej { border-top: 1px solid var(--linia); padding-top: 12px; }
+.wiecej summary { cursor: pointer; font-weight: 500; color: var(--tekst-2); }
+.wiecej[open] { display: flex; flex-direction: column; gap: 14px; }
+
+.podglad { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--linia-2); }
+.podglad-wiersz { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--tekst-2); }
+.podglad-suma { color: var(--tekst); font-size: 16px; }
+.przycisk-pelny { width: 100%; font-size: 17px; min-height: 52px; }
+.przycisk[disabled] { opacity: .6; }
+
+/* --- Stałe i Raty: akcje na terminach --- */
+.kwota-przycisk {
+  font: inherit; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; cursor: pointer;
+  padding: 6px 10px; border-radius: 10px; border: 1.5px solid var(--glowny); background: var(--karta); color: var(--tekst);
+}
+.kwota-przycisk small { font-size: 11px; color: var(--glowny); font-weight: 600; }
+.kwota-przycisk.szacunkowa { border-style: dashed; border-color: var(--uwaga); }
+.kwota-przycisk.szacunkowa small { color: var(--uwaga); }
+.kwota-przycisk.zalegla { border-color: var(--blad); }
+.kwota-przycisk.zalegla small { color: var(--blad); }
+.kwota-przycisk:active { background: var(--linia-2); }
+.kwota-przycisk[disabled] { opacity: .5; }
+@media (prefers-color-scheme: dark) { .kwota-przycisk small { color: var(--glowny-2); } }
+.przekreslona { text-decoration: line-through; color: var(--tekst-2); }
+.edycja-terminu { flex-direction: column; align-items: stretch; gap: 12px; background: var(--linia-2); }
+.kwota-wpis-maly input { font-size: 24px; min-height: 52px; }
+.przyciski { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.przycisk-drugi { background: var(--karta); color: var(--tekst); border: 1px solid var(--linia); }
+
+/* --- Oszczędności --- */
+#oszczednosci { display: flex; flex-direction: column; gap: 20px; }
+.konto-wiersz .przyciski { margin-top: 8px; }
+.przycisk-maly { min-height: 36px; padding: 0 14px; font-size: 14px; }
+.saldo { font-size: 18px; }
+.edycja-terminu .komunikat { margin: 0; }
+
+/* --- Przegląd: data spłaty karty w wierszu --- */
+.data-splaty { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--tekst-2); margin-top: 4px; white-space: nowrap; }
+.data-splaty input {
+  font: inherit; font-size: 15px; color: var(--tekst); background: var(--karta);
+  border: 1px solid var(--linia); border-radius: 8px; padding: 5px 8px; min-height: 36px; min-width: 0;
+}
+
+/* --- komunikat o nieudanym żądaniu HTMX --- */
+.powiadomienie {
+  position: fixed; left: 16px; right: 16px; bottom: calc(88px + env(safe-area-inset-bottom)); z-index: 50;
+  max-width: 560px; margin: 0 auto; padding: 12px 14px; border-radius: 12px;
+  background: var(--blad); color: #fff; font-size: 14px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); cursor: pointer;
+}
+.powiadomienie[hidden] { display: none; }
+
+/* =====================================================================
+   Wygląd z prototypu: podsumowania, pozycje, raty, kafle, panel od dołu
+   ===================================================================== */
+h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
+.st-ok { color: var(--ok); font-weight: 600; }
+.st-blad { color: var(--blad); font-weight: 600; }
+.st-uwaga { color: var(--uwaga); font-weight: 600; }
+.st-szary { color: var(--tekst-2); font-weight: 600; }
+.tag { font-size: 11px; line-height: 16px; font-weight: 600; padding: 0 6px; border-radius: 4px; background: var(--szary-tlo); color: var(--tekst-3); }
+.tag-uwaga { background: var(--uwaga-tlo); color: var(--uwaga); }
+.podpowiedz { margin: 0; font-size: 13px; line-height: 18px; color: var(--tekst-2); }
+
+/* podsumowanie miesiąca (ciemna karta) */
+.podsumowanie { background: var(--glowny); color: var(--glowny-tekst); border-radius: 16px; padding: 16px;
+  display: flex; flex-direction: column; gap: 10px; }
+.podsumowanie .drobny { color: var(--glowny-2); }
+.podsumowanie-gora { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.podsumowanie-tytul { font-size: 16px; font-weight: 600; }
+.podsumowanie .pasek div { background: var(--pasek-ok); }
+.podsumowanie-kwoty { display: flex; justify-content: space-between; gap: 12px; padding-top: 4px; }
+.podsumowanie-kwoty > span { display: flex; flex-direction: column; }
+.podsumowanie-kwoty .prawa { align-items: flex-end; text-align: right; }
+.podsumowanie-kwoty strong { font-size: 18px; font-weight: 600; }
+.podsumowanie-dol { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, .22); }
+.podsumowanie-dol .drobny { font-size: 14px; }
+.jasny-plus { color: var(--plus-jasny); font-size: 16px; font-weight: 600; }
+.podsumowanie-duza { font-size: 30px; line-height: 36px; font-weight: 700; }
+
+/* pozycja listy: nazwa + meta, przycisk kwoty, ołówek */
+.pozycja { display: flex; align-items: center; gap: 6px; padding: 10px 8px 10px 14px; border-top: 1px solid var(--linia-2); }
+.pozycja:first-child { border-top: 0; }
+.pozycja .opis, .rata .opis { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pozycja .nazwa { font-size: 16px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; line-height: 18px; color: var(--tekst-2); }
+.pozycja > strong { padding-right: 6px; }
+
+.kwota-btn {
+  min-height: 44px; min-width: 112px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 1.5px solid var(--ramka-btn); border-radius: 10px; background: var(--karta); color: var(--tekst);
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.kwota-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.kwota-btn.po-terminie { border-color: var(--blad); }
+.kwota-btn.szacunkowa { border-style: dashed; border-color: var(--uwaga); }
+.kwota-btn.zaplacone { background: var(--zapl-tlo); border-color: var(--zapl-ramka); color: var(--zapl-tekst); }
+.kwota-btn.pominiete { color: var(--tekst-2); text-decoration: line-through; border-style: dotted; }
+.kwota-btn:active { transform: scale(.98); }
+.kwota-btn[disabled] { opacity: .5; }
+.ikona-btn { width: 44px; height: 44px; flex: 0 0 44px; border: 0; border-radius: 10px; background: transparent; color: var(--tekst-3);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.ikona-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+button.ikona-btn:active { background: var(--linia-2); }
+
+/* raty: karta pozycji */
+.rata { background: var(--karta); border: 1px solid var(--linia); border-radius: 14px; box-shadow: var(--cien);
+  padding: 12px 8px 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.rata-gora { display: flex; align-items: flex-start; gap: 6px; }
+.rata-vat { display: flex; flex-direction: column; gap: 2px; margin-right: 6px; padding: 8px 10px; background: var(--tlo);
+  border-radius: 10px; font-size: 13px; line-height: 18px; color: var(--tekst-3); }
+.rata-vat > div { display: flex; justify-content: space-between; gap: 8px; }
+.rata-dol { display: flex; align-items: center; gap: 12px; padding-right: 6px; }
+.rata-postep { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pasek-cienki, .pasek-cienki div { height: 6px; }
+.rata .kwota-btn { min-width: 124px; }
+
+/* przegląd: kafle, VAT, budżet, najbliższe */
+.kafle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.kafel { background: var(--karta); border: 1px solid var(--linia); border-radius: 14px; box-shadow: var(--cien);
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.kafel-wartosc { font-size: 19px; line-height: 26px; font-weight: 700; }
+.kafel .drobny { font-size: 12px; line-height: 16px; }
+.vat-karta { background: var(--karta); border: 1px solid var(--linia); border-radius: 14px; box-shadow: var(--cien);
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.vat-gora { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.vat-wiersz { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; color: var(--tekst-3); }
+.vat-suma { padding-top: 6px; border-top: 1px solid var(--linia-2); font-size: 15px; line-height: 22px; font-weight: 700; color: var(--uwaga); }
+.vat-suma.nadwyzka { color: var(--ok); }
+.vat-suma.zaplacony { color: var(--ok); }
+.vat-karta .przyciski { padding-top: 4px; }
+.budzet-karta { padding: 4px 14px 10px; }
+.budzet-wiersz { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--linia-2); }
+.budzet-wiersz:first-child { border-top: 0; }
+.budzet-wiersz > div:first-child { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 20px; }
+.najblizsze { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--linia-2); }
+.najblizsze:first-child { border-top: 0; }
+.najblizsze .dzien { flex: 0 0 48px; font-size: 14px; font-weight: 600; color: var(--glowny); }
+@media (prefers-color-scheme: dark) { .najblizsze .dzien { color: var(--glowny-2); } }
+.najblizsze .opis { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.najblizsze .opis span:first-child { font-size: 15px; line-height: 20px; font-weight: 500; }
+.najblizsze strong { font-size: 15px; font-weight: 600; white-space: nowrap; }
+
+/* oszczędności */
+.dwa-przyciski { display: flex; gap: 10px; }
+.dwa-przyciski .przycisk { flex: 1 1 0; min-height: 52px; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.dwa-przyciski svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.przycisk-zielony { background: var(--zielony); color: #FFFFFF; }
+.przycisk-wplata { background: var(--zielony-2); color: #FFFFFF; }
+.przycisk-obrys { background: var(--karta); color: var(--glowny); border: 1.5px solid var(--glowny); }
+@media (prefers-color-scheme: dark) { .przycisk-obrys { color: var(--glowny-2); border-color: var(--glowny-2); } }
+.konto { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border-top: 1px solid var(--linia-2); }
+.konto:first-child { border-top: 0; }
+.konto .opis { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.konto .nazwa { font-size: 16px; line-height: 22px; font-weight: 600; }
+.konto strong { font-size: 17px; font-weight: 700; }
+.ruch { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--linia-2); }
+.ruch:first-child { border-top: 0; }
+.ruch .opis { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ruch .opis span:first-child { font-size: 15px; line-height: 20px; font-weight: 600; }
+.ruch .kwota { display: flex; flex-direction: column; align-items: flex-end; }
+.ruch strong { font-size: 16px; font-weight: 700; white-space: nowrap; }
+
+/* panel od dołu */
+.panel-tlo { position: fixed; inset: 0; z-index: 30; background: rgba(15, 23, 42, .45); }
+.panel {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-width: 640px; margin: 0 auto;
+  max-height: 88vh; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--karta); border-radius: 20px 20px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .18);
+  padding: 20px 16px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px;
+}
+.panel h2 { font-size: 20px; line-height: 28px; }
+.panel-naglowek { display: flex; flex-direction: column; gap: 2px; }
+.panel-naglowek p { margin: 0; font-size: 14px; line-height: 20px; }
+.panel .pole > label, .panel .etykieta-pola { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--tekst-3); }
+.kwota-wpis-panel { border: 1.5px solid var(--glowny); min-height: 56px; }
+.kwota-wpis-panel input { font-size: 24px; min-height: 52px; width: 100%; }
+.panel-vat { display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; color: var(--tekst-3); }
+.panel-vat > div { display: flex; justify-content: space-between; }
+.panel-vat .mocne { font-weight: 600; color: var(--tekst); }
+.zakres-opis { margin: 8px 0 0; }
+.zakres-opis [data-dla="1"] { display: none; }
+.panel:has(input[name="na_stale"][value="1"]:checked) .zakres-opis [data-dla="0"] { display: none; }
+.panel:has(input[name="na_stale"][value="1"]:checked) .zakres-opis [data-dla="1"] { display: inline; }
+.przycisk-anuluj { min-height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--tekst-3);
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.panel .przycisk-pelny { min-height: 52px; font-size: 16px; }
+.panel .pigulki .pigulka-radio span { min-height: 44px; padding: 0 14px; }
+.panel .komunikat { margin: 0; }
+body.panel-otwarty { overflow: hidden; }
+
+.drobny-13 { font-size: 13px; line-height: 18px; color: var(--tekst-2); }
+.kolor-ok { color: var(--ok); }
+.kolor-glowny { color: var(--glowny); }
+@media (prefers-color-scheme: dark) { .kolor-glowny { color: var(--glowny-2); } }
+.mocne { font-weight: 600; }
+.szary-3 { color: var(--tekst-3); }
+.jasny-minus { color: #FCA5A5; font-size: 16px; font-weight: 600; }
+
+/* --- Kategorie (ADMIN) --- */
+#kategorie { display: flex; flex-direction: column; gap: 16px; }
+.kat-pasek { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.kat-pasek .przycisk { display: inline-flex; align-items: center; gap: 6px; }
+.kat-pasek svg, .kat-dodaj svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.kat-glowna { background: var(--linia-2); padding-right: 4px; }
+.kat-glowna .nazwa { font-size: 17px; }
+.kat-pod { padding-left: 26px; padding-right: 4px; }
+.kat-pod .nazwa { font-size: 15px; font-weight: 500; }
+.wylaczona .nazwa { color: var(--tekst-2); }
+.ikona-btn.waska { width: 36px; flex-basis: 36px; }
+.kat-dodaj { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 0 14px 0 26px;
+  border: 0; border-top: 1px solid var(--linia-2); background: none; color: var(--glowny);
+  font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
+.kat-dodaj:active { background: var(--linia-2); }
+@media (prefers-color-scheme: dark) { .kat-dodaj { color: var(--glowny-2); } }
+.kat-uwaga { margin: -6px 0 0; }
+.wyrozniona { animation: blysk 1.8s ease-out; }
+@keyframes blysk { from { background: var(--uwaga-tlo); } }
+@media (prefers-reduced-motion: reduce) { .wyrozniona { animation: none; } }
+.kat-plan { flex-basis: 100%; }
+
+/* --- podmenu Przeglądu (Miesiąc / Wykresy / Podatki) --- */
+.podmenu { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--szary-tlo); border-radius: 12px; }
+.podmenu a { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 9px;
+  font-weight: 500; font-size: 15px; color: var(--tekst-2); text-decoration: none; }
+.podmenu a[aria-current="page"] { background: var(--karta); color: var(--tekst); font-weight: 600; box-shadow: var(--cien); }
+.podmenu a:focus-visible { outline: 2px solid var(--glowny); }
+
+/* --- Podatki: pasek progu, tabela liczb, symulacja --- */
+.prog { position: relative; height: 12px; background: var(--linia-2); border-radius: 999px; margin: 6px 0 26px; }
+.prog-rok, .prog-w { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; }
+.prog-rok { background: var(--glowny-2); opacity: .6; }
+.prog-w { background: var(--glowny); }
+.prog-znacznik { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--uwaga); font-style: normal; }
+.prog-znacznik span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding-top: 3px;
+  font-size: 11px; line-height: 14px; white-space: nowrap; color: var(--uwaga); }
+.prog-znacznik.prawy span { transform: translateX(-70%); }
+.tl { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 14px; font-size: 14px; line-height: 20px; color: var(--tekst-3); }
+.tl-w { display: contents; }
+.tl-w > .liczba { text-align: right; }
+.tl-wciety > span:first-child { padding-left: 14px; color: var(--tekst-2); }
+.tl-miedzysuma > * { border-top: 1px solid var(--linia-2); padding-top: 4px; font-weight: 600; }
+.tl-suma > * { border-top: 1px solid var(--linia); padding-top: 6px; font-weight: 700; color: var(--tekst); }
+.vat-suma.neutralny { color: var(--tekst); }
+.sym { display: flex; flex-direction: column; gap: 14px; }
+.sym select, .sym input:not([type=radio]):not([type=checkbox]):not([type=hidden]) {
+  font: inherit; padding: 10px 12px; border: 1px solid var(--linia); border-radius: 10px; background: var(--karta); color: var(--tekst); min-height: 44px; width: 100%; }
+.sym .pole label { font-size: 14px; font-weight: 500; }
+.sym:has(input[name=rodzaj][value=JEDNORAZOWY]:checked) :is(.dla-raty, .dla-leasingu),
+.sym:has(input[name=rodzaj][value=RATY]:checked) .dla-leasingu,
+.sym:not(:has(input[name=rodzaj][value=JEDNORAZOWY]:checked)) .dla-jednorazowego,
+.sym:not(:has(input[name=auto]:checked)) .dla-auta,
+.sym:has(input[name=auto]:checked) .bez-auta { display: none !important; }
+.sym-uwaga { margin: 0; }
+form.firmowe { display: flex; flex-direction: column; gap: 12px; }
+
+/* --- Wykresy: kolory serii (paleta zwalidowana: 8 slotów, kolejność stała), pola, tabele --- */
+.wykresy {
+  --w1: #2a78d6; --w2: #eb6834; --w3: #1baf7a; --w4: #eda100; --w5: #e87ba4; --w6: #008300; --w7: #6250d6; --w8: #e34948;
+  --w-ink: var(--tekst); --w-ink2: var(--tekst-2); --w-siatka: var(--linia); --w-powierzchnia: var(--karta);
+  --w-wyciszony: #c4cbd3;
+  display: flex; flex-direction: column; gap: 20px;
+}
+@media (prefers-color-scheme: dark) {
+  .wykresy {
+    --w1: #3987e5; --w2: #d95926; --w3: #199e70; --w4: #c98500; --w5: #d55181; --w6: #008300; --w7: #9085e9; --w8: #e66767;
+    --w-wyciszony: #4a5560;
+  }
+}
+.wykres-pole { position: relative; width: 100%; }
+.filtry { display: flex; flex-direction: column; gap: 12px; }
+.filtry select, .pole select {
+  font: inherit; padding: 10px 12px; border: 1px solid var(--linia); border-radius: 10px;
+  background: var(--karta); color: var(--tekst); min-height: 44px; width: 100%; }
+.filtry .pole label { font-size: 14px; font-weight: 500; }
+.wykres-tabela { border-top: 1px solid var(--linia-2); padding-top: 8px; }
+.wykres-tabela summary { cursor: pointer; font-size: 14px; font-weight: 500; color: var(--tekst-2); min-height: 32px; }
+.tabela-przewijana { overflow-x: auto; margin-top: 6px; }
+.tabela-przewijana table { border-collapse: collapse; width: 100%; font-size: 13px; line-height: 18px; }
+.tabela-przewijana th, .tabela-przewijana td { padding: 5px 8px; border-top: 1px solid var(--linia-2); text-align: right; white-space: nowrap; }
+.tabela-przewijana th:first-child, .tabela-przewijana th[scope="row"] { text-align: left; font-weight: 500; }
+.tabela-przewijana thead th { color: var(--tekst-2); font-weight: 600; border-top: 0; }
+.tl-glowa > span { font-size: 12px; color: var(--tekst-2); text-align: right; }
+.tl-porownanie { margin-top: 4px; }
+.wydarzenia-lista { display: flex; flex-direction: column; }
+.wydarzenie { border-top: 1px solid var(--linia-2); padding: 8px 0; }
+.wydarzenie:first-child { border-top: 0; }
+.wydarzenie summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; min-height: 44px; }
+.wydarzenie summary::-webkit-details-marker { display: none; }
+.wydarzenie summary .opis { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wydarzenie summary .nazwa { font-weight: 600; }
+.wydarzenie[open] summary { margin-bottom: 4px; }
+
+/* --- Raty: spłata przed terminem --- */
+.rata .splac-przed { align-self: flex-start; margin: 0 6px 0 0; }
+.panel:has(input[name="calosc"][value="1"]:checked) .tylko-czesc { display: none; }
+.panel-uwaga { margin: 0; font-size: 13px; line-height: 18px; color: var(--tekst-2); }
+.panel:has(input[name="calosc"][value="0"]:checked) .tylko-calosc { display: none; }
+
+/* =====================================================================
+   Pojazdy (Z9): lista, karta pojazdu, panele
+   ===================================================================== */
+.drobny-12 { font-size: 12px; line-height: 16px; color: var(--tekst-2); }
+.srednie { font-size: 14px; line-height: 20px; font-weight: 500; }
+.ikona-18 { width: 18px; height: 18px; flex: 0 0 18px; fill: none; stroke: var(--tekst-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.miesiac-brak { width: 44px; height: 44px; }
+.rok-srodek { display: flex; flex-direction: column; align-items: center; }
+.rok-srodek small { font-weight: 400; }
+
+/* podsumowanie terminów */
+.terminy-liczby { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.terminy-liczby > span { display: flex; flex-direction: column; }
+.terminy-zle { color: #FCA5A5; }
+.terminy-blisko { color: #FCD34D; }
+
+/* baner „Przebiegi za miesiąc” */
+.baner { font: inherit; text-align: left; width: 100%; display: flex; align-items: center; gap: 12px; cursor: pointer;
+  background: var(--karta); color: var(--tekst); border: 1px solid var(--linia); border-radius: 14px; box-shadow: var(--cien);
+  padding: 12px 12px 12px 14px; }
+.baner:active { background: var(--linia-2); }
+.baner .opis { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.baner .nazwa { font-size: 15px; line-height: 20px; font-weight: 600; }
+.baner-ikona { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 10px; background: var(--szary-tlo); color: var(--glowny);
+  display: inline-flex; align-items: center; justify-content: center; }
+.baner-ikona svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.baner-ikona-uwaga { background: var(--uwaga-tlo); color: var(--uwaga); }
+.baner-akcja { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 10px;
+  background: var(--glowny); color: var(--glowny-tekst); font-size: 14px; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .baner-ikona:not(.baner-ikona-uwaga):not(.baner-ikona-blad) { color: var(--glowny-2); } }
+
+/* najbliższe terminy */
+.termin-link { color: var(--tekst); text-decoration: none; }
+.termin-link:active { background: var(--linia-2); }
+.kropka { flex: 0 0 10px; width: 10px; height: 10px; border-radius: 999px; background: #9AA5B1; }
+.kropka-zle { background: #DC2626; }
+.kropka-blisko { background: #D97706; }
+.termin-kiedy { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 14px; line-height: 20px; }
+.termin-kiedy .drobny { font-size: 12px; line-height: 16px; white-space: nowrap; }
+.kiedy-zle { color: var(--blad); font-weight: 600; }
+.kiedy-blisko { color: var(--uwaga); font-weight: 600; }
+.kiedy-ok { color: var(--tekst); font-weight: 600; }
+
+/* kafel pojazdu na liście */
+.pojazd-kafel { display: flex; flex-direction: column; gap: 10px; padding: 12px 10px 12px 14px; color: var(--tekst); text-decoration: none;
+  background: var(--karta); border: 1px solid var(--linia); border-radius: 14px; box-shadow: var(--cien); }
+.pojazd-kafel:active { background: var(--linia-2); }
+.pojazd-glowa { display: flex; align-items: center; gap: 12px; }
+.pojazd-glowa .opis { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pojazd-glowa .nazwa { font-size: 16px; line-height: 22px; font-weight: 600; overflow-wrap: anywhere; }
+.pojazd-ikona { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 12px; background: var(--szary-tlo); color: var(--glowny);
+  display: inline-flex; align-items: center; justify-content: center; }
+.pojazd-ikona svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pojazd-ikona-duza { flex-basis: 48px; width: 48px; height: 48px; border-radius: 14px; }
+.pojazd-ikona-duza svg { width: 26px; height: 26px; }
+@media (prefers-color-scheme: dark) { .pojazd-ikona { color: var(--glowny-2); } }
+.strzalka { width: 20px; height: 20px; flex: 0 0 20px; fill: none; stroke: var(--tekst-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chipy { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12px; line-height: 18px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--szary-tlo); color: var(--tekst-3); }
+.chip-zle { background: var(--blad-tlo); color: var(--blad); }
+.chip-blisko { background: var(--uwaga-tlo); color: var(--uwaga); }
+.pojazd-wiersz { display: flex; align-items: center; gap: 10px; padding-right: 4px; }
+.pojazd-wiersz .opis { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.pojazd-wiersz .srednie { white-space: nowrap; }
+.pojazd-wiersz > strong { font-size: 16px; line-height: 22px; font-weight: 700; }
+.pojazd-wiersz-linia { padding-top: 10px; border-top: 1px solid var(--linia-2); }
+.pojazd-kwota { flex: 0 1 auto; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.pojazd-kwota strong { font-size: 16px; line-height: 22px; font-weight: 700; }
+.pozycja-link { color: var(--tekst); text-decoration: none; }
+.dodaj-kreska { font: inherit; font-size: 15px; font-weight: 600; min-height: 52px; width: 100%; cursor: pointer;
+  border: 1.5px dashed #9AA5B1; border-radius: 14px; background: transparent; color: var(--glowny); }
+@media (prefers-color-scheme: dark) { .dodaj-kreska { color: var(--glowny-2); border-color: var(--ramka-btn); } }
+
+/* karta pojazdu */
+.wstecz { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; min-height: 36px; font-size: 15px; font-weight: 500;
+  text-decoration: none; }
+.wstecz svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pojazd-naglowek { display: flex; align-items: center; gap: 12px; margin-top: -12px; }
+.pojazd-naglowek .opis { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pojazd-naglowek h1 { overflow-wrap: anywhere; }
+.przebieg { display: flex; flex-direction: column; }
+.przebieg-gora { display: flex; align-items: center; gap: 12px; padding: 14px; }
+.przebieg-gora .opis { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.przebieg-stan { font-size: 22px; line-height: 30px; font-weight: 700; }
+.przebieg-wykres { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; border-top: 1px solid var(--linia-2); }
+.odczyty { border-top: 1px solid var(--linia-2); padding: 0 14px; }
+.odczyty summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 14px; font-weight: 500; color: var(--tekst-2); }
+.odczyty[open] { padding-bottom: 8px; }
+.odczyt { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 10px; min-height: 40px;
+  border-top: 1px solid var(--linia-2); font-size: 14px; }
+.odczyt > .mocne { text-align: right; }
+
+.slupki { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 92px; }
+.slupki-niskie { height: 76px; }
+.slupek { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 4px; height: 100%; }
+.slupek > div { border-radius: 4px 4px 2px 2px; background: var(--glowny); min-height: 3px; }
+.slupek.pusty > div { background: var(--linia); }
+.slupek.biezacy > div { background: var(--uwaga); }
+.slupek span { font-size: 10px; line-height: 14px; text-align: center; color: var(--tekst-2); }
+@media (prefers-color-scheme: dark) { .slupek > div { background: var(--glowny-2); } }
+
+.termin-pojazdu { display: flex; align-items: flex-start; gap: 10px; padding: 12px 6px 12px 14px; border-top: 1px solid var(--linia-2); }
+.termin-gora { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; min-height: 36px; }
+.termin-gora .nazwa { padding-top: 7px; }
+.termin-gora .ikona-btn { margin-top: -2px; }
+.termin-pojazdu:first-child { border-top: 0; }
+.termin-pojazdu .opis { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.termin-pojazdu .nazwa { font-size: 15px; line-height: 20px; font-weight: 600; }
+.termin-ikona { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center;
+  justify-content: center; background: var(--szary-tlo); color: var(--tekst-3); }
+.termin-ikona svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.termin-ikona-zle { background: var(--blad-tlo); color: var(--blad); }
+.termin-ikona-blisko { background: var(--uwaga-tlo); color: var(--uwaga); }
+.termin-akcje { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; }
+.kwota-btn.zrobione { min-width: 0; min-height: 40px; font-size: 14px; }
+.pasek-terminu { height: 6px; margin: 2px 0; }
+.pasek-terminu div { height: 6px; }
+.pasek-jasny div.blisko { background: var(--uwaga); }
+.przycisk-link { font: inherit; font-size: 14px; font-weight: 600; border: 0; background: none; color: var(--glowny); cursor: pointer;
+  min-height: 36px; padding: 0 2px; }
+@media (prefers-color-scheme: dark) { .przycisk-link { color: var(--glowny-2); } }
+
+.paliwo-karta { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
+.paliwo-karta .pojazd-wiersz { padding-right: 0; }
+.pojazd-suma { font-size: 18px !important; }
+.wiersz-suma { background: var(--linia-2); font-weight: 600; }
+.wiersz-suma .opis { font-weight: 600; }
+
+.wpis { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; background: var(--karta); border: 1px solid var(--linia);
+  border-radius: 14px; box-shadow: var(--cien); }
+.wpis-gora, .wpis-dol { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wpis-gora strong { font-size: 15px; font-weight: 700; }
+.wpis-opis { margin: 0; font-size: 14px; line-height: 20px; color: var(--tekst-3); }
+.wpis-dol .przycisk-tekst { flex: 0 0 auto; }
+.tag-infakt { background: #E0E7FF; color: #3730A3; }
+@media (prefers-color-scheme: dark) { .tag-infakt { background: #1E2547; color: #A5B4FC; } }
+#zawartosc .pigulki a.pigulka { text-decoration: none; }
+
+/* panele pojazdów: pola zależne od wyboru */
+.ramka { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--linia); border-radius: 14px; margin: 0; }
+.ramka legend { padding: 0 4px; }
+.pole textarea { font: inherit; padding: 12px; border: 1px solid var(--linia); border-radius: 10px; background: var(--karta);
+  color: var(--tekst); resize: vertical; }
+.kwota-wpis-maly input { width: 100%; min-width: 0; }
+.panel-pojazd:has(input[name="rodzaj_pojazdu"][value="MASZYNA"]:checked) .tylko-pojazd { display: none; }
+.panel-pojazd:not(:has(input[name="rodzaj_pojazdu"][value="MASZYNA"]:checked)) .tylko-maszyna { display: none; }
+.panel-pojazd:has(input[name="rodzaj_pojazdu"][value="MASZYNA"]:checked):has(input[name="licznik"][value="BRAK"]:checked) .tylko-licznik { display: none; }
+.panel-pojazd:has(input[name="firma_id"][value=""]:checked) .tylko-firma { display: none; }
+.panel-termin:has(input[name="rodzaj"][value="OC"]:checked) .bez-oc,
+.panel-termin:has(input[name="rodzaj"][value="BADANIE"]:checked) .bez-oc { display: none; }
+.panel-termin:not(:has(input[name="rodzaj"][value="OC"]:checked)):not(:has(input[name="rodzaj"][value="BADANIE"]:checked)) .tylko-oc { display: none; }
+.panel-wpis:not(:has(input[name="rodzaje"][value="OLEJ"]:checked)) .tylko-olej { display: none; }
+.panel-wpis:not(:has(input[name="koszt_tryb"][value="NOWY"]:checked)) .tryb-nowy { display: none; }
+.panel-wpis:not(:has(input[name="koszt_tryb"][value="ISTN"]:checked)) .tryb-istn { display: none; }
+.panel-wpis:not(:has(input[name="koszt_tryb"][value="BRAK"]:checked)) .tryb-brak { display: none; }
+.tryb-istn { display: flex; flex-direction: column; gap: 6px; }
+.wybor-wydatku .wiersz { cursor: pointer; padding: 10px 12px; }
+.wybor-wydatku input { width: 20px; height: 20px; margin: 0; accent-color: var(--glowny); flex: 0 0 20px; }
+.wybor-wydatku .wiersz:has(input:checked) { background: var(--linia-2); }
+
+/* Dodaj: podpowiedź pojazdu przy kategorii paliwa / serwisu / przeglądu */
+.podpowiedz-pojazd { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; padding: 10px 12px; border-radius: 12px;
+  background: var(--uwaga-tlo); }
+.podpowiedz-pojazd[hidden] { display: none; }
+.podpowiedz-pojazd .drobny-13 { color: var(--uwaga); font-weight: 500; }
+a.przycisk-link { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* Kategorie: rola w zakładce Pojazdy — opis wybranej roli pod pigułkami */
+.role-pojazdu .rola-opis { display: none; margin: 8px 0 0; }
+.role-pojazdu:has(input[value=""]:checked) .rola-opis[data-rola="BRAK"],
+.role-pojazdu:has(input[value="PALIWO"]:checked) .rola-opis[data-rola="PALIWO"],
+.role-pojazdu:has(input[value="SERWIS"]:checked) .rola-opis[data-rola="SERWIS"],
+.role-pojazdu:has(input[value="PRZEGLAD"]:checked) .rola-opis[data-rola="PRZEGLAD"],
+.role-pojazdu:has(input[value="POMIN"]:checked) .rola-opis[data-rola="POMIN"] { display: block; }
+.tag-pojazd { background: #E3EBF5; color: var(--glowny); }
+@media (prefers-color-scheme: dark) { .tag-pojazd { background: #1B2A3D; color: var(--glowny-2); } }
+
+/* Przegląd: baner terminów pojazdów (link do zakładki) */
+a.baner-link { text-decoration: none; }
+.baner-ikona-blad { background: var(--blad-tlo); color: var(--blad); }
+.baner-strzalka { flex: 0 0 20px; width: 20px; height: 20px; fill: none; stroke: var(--tekst-3); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Dodaj: etykieta pola z akcją po prawej („+ nowe wydarzenie”) */
+.etykieta-z-akcja { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.etykieta-z-akcja .przycisk-link { min-height: 32px; margin-left: auto; }
